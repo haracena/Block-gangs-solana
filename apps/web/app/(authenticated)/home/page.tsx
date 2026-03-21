@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { toast } from "sonner";
+
 import { Crosshair, Trophy } from "lucide-react";
 import { GridInventory } from "@/components/inventory/GridInventory";
 
@@ -26,17 +26,10 @@ export default function HomePage() {
     }
   }, [router]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("blockGangsUser");
-    localStorage.removeItem("blockGangsToken");
-    toast.success("Signed out successfully.");
-    router.push("/");
-  };
-
   if (!userData) return null;
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 sm:p-8 bg-background relative overflow-hidden">
+    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4 sm:p-8 bg-background relative overflow-hidden">
       <img
         className="absolute h-full object-cover w-full object-bottom pointer-events-none opacity-20"
         src="/assets/images/backgrounds/basketball-bg.webp"
@@ -89,13 +82,6 @@ export default function HomePage() {
                 </div>
               )}
             </div>
-
-            <button
-              onClick={handleLogout}
-              className="w-full inline-flex items-center justify-center rounded-md text-sm font-black uppercase tracking-wider ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background/80 hover:bg-red-500 hover:text-white hover:border-red-500 h-12 px-4 py-2 mt-6"
-            >
-              Sign Out
-            </button>
           </div>
         </div>
 
