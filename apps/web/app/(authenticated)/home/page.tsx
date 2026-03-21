@@ -6,6 +6,11 @@ import Link from "next/link";
 
 import { Crosshair, Trophy } from "lucide-react";
 import { GridInventory } from "@/components/inventory/GridInventory";
+import dynamic from "next/dynamic";
+
+const AvatarViewer = dynamic(() => import("@/components/3d/AvatarViewer"), {
+  ssr: false,
+});
 
 export default function HomePage() {
   const router = useRouter();
@@ -45,12 +50,16 @@ export default function HomePage() {
             </h2>
 
             {userData.avatar && (
-              <div className="mx-auto my-6 h-48 w-48 xl:h-64 xl:w-64">
-                <img
-                  src={`/assets/images/avatars/${userData.avatar}`}
-                  alt="Player Avatar"
-                  className="w-full h-full object-contain"
-                />
+              <div className="mx-auto my-6 h-64 w-64 xl:h-80 xl:w-80 cursor-grab active:cursor-grabbing">
+                {userData.avatar.includes("chicano") ? (
+                  <AvatarViewer avatarImage={userData.avatar} />
+                ) : (
+                  <img
+                    src={`/assets/images/avatars/${userData.avatar}`}
+                    alt="Player Avatar"
+                    className="w-full h-full object-contain"
+                  />
+                )}
               </div>
             )}
 
@@ -94,7 +103,7 @@ export default function HomePage() {
             {/* Missions Card */}
             <Link
               href="/missions"
-              className="group relative overflow-hidden rounded-xl border border-white/5 bg-neutral-950 p-6 backdrop-blur-sm transition-all hover:bg-neutral-900 border-b-4 hover:border-b-primary hover:-translate-y-1"
+              className="group relative overflow-hidden rounded-xl border border-white/5 bg-neutral-950/80 p-6 backdrop-blur-sm transition-all hover:bg-neutral-900 border-b-4 hover:border-b-primary hover:-translate-y-1"
             >
               <div className="absolute inset-0">
                 <img
@@ -125,7 +134,7 @@ export default function HomePage() {
             {/* PvP Ranking Card */}
             <Link
               href="/pvp"
-              className="group relative overflow-hidden rounded-xl border border-white/5 bg-neutral-950 p-6 backdrop-blur-sm transition-all hover:bg-neutral-900 border-b-4 hover:border-b-yellow-500 hover:-translate-y-1"
+              className="group relative overflow-hidden rounded-xl border border-white/5 bg-neutral-950/80 p-6 backdrop-blur-sm transition-all hover:bg-neutral-900 border-b-4 hover:border-b-yellow-500 hover:-translate-y-1"
             >
               <div className="absolute inset-0">
                 <img
