@@ -1,0 +1,21 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id          String   @id @default(uuid())
+  email       String   @unique
+  password    String
+  referenceId String?  @unique // GameShift reference ID
+  username    String?  @unique
+  avatar      String?
+  gender      String?
+  wallet      String?  // GameShift wallet address
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
