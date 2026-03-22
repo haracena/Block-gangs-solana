@@ -9,7 +9,7 @@ export const GAME_CONSTANTS = {
     stats: {
       damage: 10,
       accuracy: 90,
-      critChance: 5,
+      critChance: 33,
       breakChance: 0,
     },
   },

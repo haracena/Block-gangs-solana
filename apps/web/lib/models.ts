@@ -29,7 +29,7 @@ export const WEAPONS: WeaponModel[] = [
   {
     id: "baseball_bat",
     name: "Baseball Bat",
-    url: "/assets/models/weapons/wooden_baseball_bat.glb",
+    url: "/assets/models/weapons/baseball-bat-wooden.glb",
     // Base offsets to start tuning the bat
     gripPosition: [0, 0.3, 0],
     gripRotation: [Math.PI / 2, Math.PI * 2, 0],
@@ -103,36 +103,43 @@ const SHARED_ANIMATIONS: ModelAnimation[] = [
 
 export const MODELS: GameModel[] = [
   {
-    id: "chicano",
+    id: "italian-common",
+    name: "Italian",
+    description: "Italian mob character",
+    url: "/assets/models/italian-common.glb",
+    animations: SHARED_ANIMATIONS,
+  },
+  {
+    id: "chicano-common",
     name: "Chicano",
-    description: "Mixamo character model",
-    url: "/assets/models/chicano.glb",
+    description: "Chicano character",
+    url: "/assets/models/chicano-common.glb",
     animations: SHARED_ANIMATIONS,
   },
   {
-    id: "punk",
+    id: "punk-common",
     name: "Punk",
-    description: "Mixamo character model",
-    url: "/assets/models/punk.glb",
+    description: "Punk character",
+    url: "/assets/models/punk-common.glb",
     animations: SHARED_ANIMATIONS,
   },
   {
-    id: "chicano-male",
+    id: "avatar-chicano-male",
     name: "Chicano ♂",
-    description: "Male Chicano character model",
-    url: "/assets/models/avatar-male-chicano.glb",
+    description: "Male Chicano avatar",
+    url: "/assets/models/avatar-chicano-male.glb",
     animations: SHARED_ANIMATIONS,
   },
   {
-    id: "chicano-female",
+    id: "avatar-chicano-female",
     name: "Chicano ♀",
-    description: "Female Chicano character model",
-    url: "/assets/models/avatar-female-chicano.glb",
+    description: "Female Chicano avatar",
+    url: "/assets/models/avatar-chicano-female.glb",
     animations: SHARED_ANIMATIONS,
   },
 ];
 
-// Preload all assets into the useGLTF cache to prevent race conditions 
+// Preload all assets into the useGLTF cache to prevent race conditions
 // when multiple CharacterModels mount identically in parallel
 if (typeof window !== "undefined") {
   import("@react-three/drei").then(({ useGLTF }) => {

@@ -55,28 +55,28 @@ export class CombatService {
     };
   }
 
-  // Hackathon PvE Bots definition matching frontend Mock Missions
+  // Hackathon PvE Bots definition — HP must match frontend MOCK_MISSIONS in missions/page.tsx
   private readonly MOCK_MISSIONS: Record<string, any> = {
     'm1': {
-      name: 'Debt Collector Thug',
-      hp: 120,
+      name: 'Tony',
+      hp: 80,
       level: 1,
-      weaponId: 'baseball-bat-wooden',
-      avatar: 'chicano_thug', 
+      weaponId: 'fist',
+      avatar: 'italian-common',
     },
     'm2': {
-      name: 'Rival Gang Enforcer',
-      hp: 160,
+      name: 'Hector',
+      hp: 90,
       level: 2,
-      weaponId: 'baseball-bat-metal',
-      avatar: 'punk_thug',
+      weaponId: 'fist',
+      avatar: 'chicano-common',
     },
     'm3': {
-      name: 'Corporate Security',
-      hp: 220,
+      name: 'Punk',
+      hp: 100,
       level: 3,
       weaponId: 'barbed-wire-bat',
-      avatar: 'rapper_thug',
+      avatar: 'punk-common',
     },
   };
 

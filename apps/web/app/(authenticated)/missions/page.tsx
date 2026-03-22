@@ -23,15 +23,11 @@ const MOCK_MISSIONS = [
     description:
       "Tony owes the Family. Go to the bakery and make sure he pays... one way or another.",
     image: "/assets/images/missions/mafia-restaurant.webp",
-    energyCost: 15,
-    baseXp: 50,
-    baseRespect: 10,
-    completed: false,
     enemy: {
       name: "Tony",
       level: 1,
       hp: 80,
-      weaponName: "Wooden Bat",
+      weaponName: "Fist",
       weaponType: "Melee",
       avatar: "italian-common",
     },
@@ -42,15 +38,11 @@ const MOCK_MISSIONS = [
     description:
       "My prima is in a bind with the wrong crew. Get her out safe. Family is everything.",
     image: "/assets/images/missions/chicano-lowrider.webp",
-    energyCost: 30,
-    baseXp: 120,
-    baseRespect: 45,
-    completed: false,
     enemy: {
       name: "Hector",
       level: 2,
       hp: 90,
-      weaponName: "Metal Bat",
+      weaponName: "Fist",
       weaponType: "Melee",
       avatar: "chicano-common",
     },
@@ -61,10 +53,6 @@ const MOCK_MISSIONS = [
     description:
       "Cover their corporate lies with our truth. Post anti-establishment flyers in every high-spot.",
     image: "/assets/images/missions/punk-fire.webp",
-    energyCost: 20,
-    baseXp: 75,
-    baseRespect: 20,
-    completed: false,
     enemy: {
       name: "Punk",
       level: 3,
@@ -121,8 +109,6 @@ export default function MissionsPage() {
                     alt={mission.title}
                     className={cn(
                       "h-full w-full object-cover opacity-70 transition-transform duration-700 group-hover:scale-110 group-hover:opacity-100",
-                      mission.completed &&
-                        "opacity-30 grayscale group-hover:opacity-30",
                     )}
                   />
                   <div className="absolute inset-0 bg-linear-to-r from-transparent to-neutral-900/95" />
@@ -134,7 +120,6 @@ export default function MissionsPage() {
                     <h3
                       className={cn(
                         "mb-1.5 text-lg leading-tight font-black uppercase tracking-wide",
-                        mission.completed ? "text-neutral-500" : "text-white",
                       )}
                     >
                       {mission.title}
@@ -147,20 +132,13 @@ export default function MissionsPage() {
                   <div className="mt-3 flex items-center justify-between">
                     <Button
                       size="sm"
-                      disabled={mission.completed}
                       onClick={() => handleScout(mission)}
                       className={cn(
                         "h-8 px-4 text-xs font-black tracking-widest uppercase transition-all duration-300 bg-red-600/10 text-red-500 hover:bg-red-600 hover:text-white border border-red-900/50 hover:border-red-500 hover:shadow-[0_0_15px_rgba(220,38,38,0.5)]",
                       )}
                     >
-                      {mission.completed ? (
-                        "Done"
-                      ) : (
-                        <>
-                          <Crosshair className="mr-1.5 size-3.5" />
-                          Scout
-                        </>
-                      )}
+                      <Crosshair className="mr-1.5 size-3.5" />
+                      Scout
                     </Button>
                   </div>
                 </div>

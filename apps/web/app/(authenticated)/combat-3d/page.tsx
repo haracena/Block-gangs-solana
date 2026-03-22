@@ -1,11 +1,19 @@
 "use client";
 
-import { useState, useTransition, useCallback, useEffect, useRef, Suspense } from "react";
+import {
+  useState,
+  useTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  Suspense,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, Swords, Loader2 } from "lucide-react";
+import { ArrowLeft, Swords, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { MODELS, WEAPONS } from "@/lib/models";
 
 // Load CombatScene only on client – Three.js doesn't support SSR
@@ -144,7 +152,13 @@ function getUserIdFromToken(token: string): string | undefined {
 
 export default function Combat3DPage() {
   return (
-    <Suspense fallback={<div className="flex h-[calc(100dvh-64px)] items-center justify-center bg-neutral-950"><Loader2 className="h-12 w-12 animate-spin text-red-500" /></div>}>
+    <Suspense
+      fallback={
+        <div className="flex h-[calc(100dvh-64px)] items-center justify-center bg-neutral-950">
+          <Loader2 className="h-12 w-12 animate-spin text-red-500" />
+        </div>
+      }
+    >
       <Combat3DPageInner />
     </Suspense>
   );
@@ -174,6 +188,10 @@ function Combat3DPageInner() {
   const [isSimulating, setIsSimulating] = useState(false);
   const [isCinematic, setIsCinematic] = useState(false);
   const [showFight, setShowFight] = useState(false);
+  const [combatResult, setCombatResult] = useState<null | {
+    winnerUsername: string;
+    isPlayer1Winner: boolean;
+  }>(null);
 
   const [p1MaxHp, setP1MaxHp] = useState(100);
   const [p2MaxHp, setP2MaxHp] = useState(100);
@@ -225,12 +243,12 @@ function Combat3DPageInner() {
         setIsFetchingData(true);
         let endpoint = "";
         let body: any = {};
-        
+
         let token = "";
         if (typeof window !== "undefined") {
           token = localStorage.getItem("token") || "";
         }
-        
+
         const headers: any = { "Content-Type": "application/json" };
         if (token) headers["Authorization"] = `Bearer ${token}`;
 
@@ -251,26 +269,30 @@ function Combat3DPageInner() {
         }
 
         const res = await fetch(endpoint, {
-          method: "POST", headers, body: JSON.stringify(body)
+          method: "POST",
+          headers,
+          body: JSON.stringify(body),
         });
-        
+
         if (!res.ok) throw new Error("API simulation failed");
-        
+
         const data = await res.json();
         setCombatData(data);
-        
+
         setP1MaxHp(data.players.player1.hp);
         setP2MaxHp(data.players.player2.hp);
         setP1HP(data.players.player1.hp);
         setP2HP(data.players.player2.hp);
 
-        const p2AvatarStr = data.players.player2.avatar?.toLowerCase() || "";
-        let matchedP2 = MODELS[0];
-        if (p2AvatarStr.includes("punk")) matchedP2 = MODELS.find(m => m.id === "punk") || MODELS[0];
-        else if (p2AvatarStr.includes("chicano") || p2AvatarStr.includes("thug") || p2AvatarStr.includes("italian")) matchedP2 = MODELS.find(m => m.id === "chicano") || MODELS[0];
-        setP2Model(matchedP2);
-        
-      } catch(err) {
+        // Avatar from DB may include a file extension (e.g. "avatar-chicano-male.webp") — strip it
+        const resolveModel = (avatar: string | undefined) => {
+          const id = (avatar ?? "").replace(/\.[^/.]+$/, ""); // remove extension
+          return MODELS.find((m) => m.id === id) ?? MODELS[0];
+        };
+
+        setP1Model(resolveModel(data.players.player1.avatar ?? undefined));
+        setP2Model(resolveModel(data.players.player2.avatar ?? undefined));
+      } catch (err) {
         console.error(err);
       } finally {
         setIsFetchingData(false);
@@ -301,6 +323,10 @@ function Combat3DPageInner() {
     );
   }
 
+  // Derive whether each player has a real weapon (not fists)
+  const p1HasWeapon = combatData?.players?.player1?.weapon?.id !== "fist";
+  const p2HasWeapon = combatData?.players?.player2?.weapon?.id !== "fist";
+
   // Derive bar color based on remaining HP percentage
   const hpBarColor = (hp: number, max: number, dir: "ltr" | "rtl") => {
     const pct = hp / max;
@@ -314,6 +340,9 @@ function Combat3DPageInner() {
   // (DamageEvent state and callbacks now declared before the early return above)
 
   const revertToIdle = (player: 1 | 2) => {
+    // Don't revert if the loser is in Death pose — keep them on the floor
+    const currentAnim = player === 1 ? p1Anim : p2Anim;
+    if (currentAnim === "Death") return;
     startTransition(() => {
       if (player === 1) setP1Anim("Idle");
       if (player === 2) setP2Anim("Idle");
@@ -376,10 +405,15 @@ function Combat3DPageInner() {
       const attackerId = isP1Attacking ? 1 : 2;
       const defenderId = isP1Attacking ? 2 : 1;
 
-      // Choose attack animation based on action type to make the 3 rounds visually distinct
-      // Choose attack animation based on action type to make the 3 rounds visually distinct
-      let animName = "Heavy Normal";
-      if (round.action.type === "critical") animName = "Heavy Crit";
+      // Choose attack animation based on weapon + action type
+      const attackerHasWeapon = isP1Attacking ? p1HasWeapon : p2HasWeapon;
+      let animName: string;
+      if (attackerHasWeapon) {
+        animName =
+          round.action.type === "critical" ? "Heavy Crit" : "Heavy Normal";
+      } else {
+        animName = round.action.type === "critical" ? "Kick" : "Punch";
+      }
 
       startTransition(() => {
         if (attackerId === 1) setP1Anim(animName);
@@ -437,6 +471,13 @@ function Combat3DPageInner() {
     }
 
     setIsSimulating(false);
+    // Show result modal
+    if (combatData?.result) {
+      setCombatResult({
+        winnerUsername: combatData.result.winnerUsername,
+        isPlayer1Winner: combatData.result.isPlayer1Winner,
+      });
+    }
   };
 
   // Keep the ref up-to-date so handleCinematicEnd always calls the latest version
@@ -636,10 +677,13 @@ function Combat3DPageInner() {
             activeAnimation: p1Anim,
             scale: 2.5,
             onAnimationEnd: () => revertToIdle(1),
-            weaponUrl: WEAPONS[0].url,
-            gripPosition: WEAPONS[0].gripPosition,
-            gripRotation: WEAPONS[0].gripRotation,
-            gripScale: WEAPONS[0].gripScale,
+            // Only attach weapon mesh if the player actually has one
+            ...(p1HasWeapon && {
+              weaponUrl: WEAPONS[0].url,
+              gripPosition: WEAPONS[0].gripPosition,
+              gripRotation: WEAPONS[0].gripRotation,
+              gripScale: WEAPONS[0].gripScale,
+            }),
           }}
           player2={{
             modelUrl: p2Model.url,
@@ -647,10 +691,12 @@ function Combat3DPageInner() {
             activeAnimation: p2Anim,
             scale: 2.5,
             onAnimationEnd: () => revertToIdle(2),
-            weaponUrl: WEAPONS[0].url,
-            gripPosition: WEAPONS[0].gripPosition,
-            gripRotation: WEAPONS[0].gripRotation,
-            gripScale: WEAPONS[0].gripScale,
+            ...(p2HasWeapon && {
+              weaponUrl: WEAPONS[0].url,
+              gripPosition: WEAPONS[0].gripPosition,
+              gripRotation: WEAPONS[0].gripRotation,
+              gripScale: WEAPONS[0].gripScale,
+            }),
           }}
           allowOrbit={!isCinematic}
           isCinematic={isCinematic}
@@ -660,139 +706,222 @@ function Combat3DPageInner() {
 
       {/* ── Animation Controls (PvP / free-play only) ────── */}
       {!missionId && (
-      <div className="relative z-20 flex w-full flex-col border-t border-neutral-800 bg-neutral-950/80 backdrop-blur-md">
-        {/* Loading Overlay */}
-        {isPending && (
-          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/20">
-            <div className="h-8 w-8 animate-spin rounded-full border-t-2 border-b-2 border-white"></div>
-          </div>
-        )}
+        <div className="relative z-20 flex w-full flex-col border-t border-neutral-800 bg-neutral-950/80 backdrop-blur-md">
+          {/* Loading Overlay */}
+          {isPending && (
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/20">
+              <div className="h-8 w-8 animate-spin rounded-full border-t-2 border-b-2 border-white"></div>
+            </div>
+          )}
 
-        {/* Character Picker */}
-        <div className="flex w-full border-b border-neutral-800/60">
-          {/* P1 Picker */}
-          <div className="flex flex-1 items-center justify-center gap-2 overflow-auto border-r border-neutral-800 px-2 py-2">
-            {MODELS.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => {
-                  setP1Model(m);
-                  setP1Anim("Idle");
-                }}
-                title={m.name}
-                className={cn(
-                  "rounded-lg px-2 py-1 text-[10px] font-bold tracking-widest uppercase transition-all",
-                  p1Model.id === m.id
-                    ? "border border-blue-500/60 bg-blue-500/20 text-blue-400"
-                    : "border border-white/10 text-white/50 hover:border-white/30 hover:text-white/80",
-                )}
-              >
-                {m.name}
-              </button>
-            ))}
-          </div>
-          {/* P2 Picker */}
-          <div className="flex flex-1 items-center justify-center gap-2 overflow-auto px-2 py-2">
-            {MODELS.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => {
-                  setP2Model(m);
-                  setP2Anim("Idle");
-                }}
-                title={m.name}
-                className={cn(
-                  "rounded-lg px-2 py-1 text-[10px] font-bold tracking-widest uppercase transition-all",
-                  p2Model.id === m.id
-                    ? "border border-amber-500/60 bg-amber-500/20 text-amber-400"
-                    : "border border-white/10 text-white/50 hover:border-white/30 hover:text-white/80",
-                )}
-              >
-                {m.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex w-full">
-          {/* Player 1 Controls */}
-          <div className="flex flex-1 flex-col gap-2 border-r border-neutral-800 p-3">
-            <p className="text-center text-xs font-bold tracking-widest text-blue-500 uppercase">
-              Player 1
-            </p>
-            <div className="hide-scrollbar flex flex-wrap justify-center gap-2">
-              {p1Model.animations?.map((anim) => (
+          {/* Character Picker */}
+          <div className="flex w-full border-b border-neutral-800/60">
+            {/* P1 Picker */}
+            <div className="flex flex-1 items-center justify-center gap-2 overflow-auto border-r border-neutral-800 px-2 py-2">
+              {MODELS.map((m) => (
                 <button
-                  key={anim.name}
-                  onClick={() => executeAction(1, anim.name)}
-                  disabled={isSimulating && p1Anim !== anim.name}
+                  key={m.id}
+                  onClick={() => {
+                    setP1Model(m);
+                    setP1Anim("Idle");
+                  }}
+                  title={m.name}
                   className={cn(
-                    "rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap backdrop-blur-sm transition-all",
-                    p1Anim === anim.name
-                      ? "border border-blue-500/50 bg-blue-500/20 text-blue-400 shadow-[0_0_10px_rgba(59,130,246,0.2)]"
-                      : "border border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white",
-                    (isPending || isSimulating) &&
-                      p1Anim === anim.name &&
-                      "animate-pulse opacity-70",
-                    isSimulating &&
-                      p1Anim !== anim.name &&
-                      "cursor-not-allowed opacity-50",
+                    "rounded-lg px-2 py-1 text-[10px] font-bold tracking-widest uppercase transition-all",
+                    p1Model.id === m.id
+                      ? "border border-blue-500/60 bg-blue-500/20 text-blue-400"
+                      : "border border-white/10 text-white/50 hover:border-white/30 hover:text-white/80",
                   )}
                 >
-                  {anim.name}
+                  {m.name}
+                </button>
+              ))}
+            </div>
+            {/* P2 Picker */}
+            <div className="flex flex-1 items-center justify-center gap-2 overflow-auto px-2 py-2">
+              {MODELS.map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => {
+                    setP2Model(m);
+                    setP2Anim("Idle");
+                  }}
+                  title={m.name}
+                  className={cn(
+                    "rounded-lg px-2 py-1 text-[10px] font-bold tracking-widest uppercase transition-all",
+                    p2Model.id === m.id
+                      ? "border border-amber-500/60 bg-amber-500/20 text-amber-400"
+                      : "border border-white/10 text-white/50 hover:border-white/30 hover:text-white/80",
+                  )}
+                >
+                  {m.name}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Player 2 Controls */}
-          <div className="flex flex-1 flex-col gap-2 p-3">
-            <p className="text-center text-xs font-bold tracking-widest text-amber-500 uppercase">
-              Player 2
-            </p>
-            <div className="hide-scrollbar flex flex-wrap justify-center gap-2">
-              {p2Model.animations?.map((anim) => (
-                <button
-                  key={anim.name}
-                  onClick={() => executeAction(2, anim.name)}
-                  disabled={isSimulating && p2Anim !== anim.name}
-                  className={cn(
-                    "rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap backdrop-blur-sm transition-all",
-                    p2Anim === anim.name
-                      ? "border border-amber-500/50 bg-amber-500/20 text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
-                      : "border border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white",
-                    (isPending || isSimulating) &&
-                      p2Anim === anim.name &&
-                      "animate-pulse opacity-70",
-                    isSimulating &&
-                      p2Anim !== anim.name &&
-                      "cursor-not-allowed opacity-50",
-                  )}
+          <div className="flex w-full">
+            {/* Player 1 Controls */}
+            <div className="flex flex-1 flex-col gap-2 border-r border-neutral-800 p-3">
+              <p className="text-center text-xs font-bold tracking-widest text-blue-500 uppercase">
+                Player 1
+              </p>
+              <div className="hide-scrollbar flex flex-wrap justify-center gap-2">
+                {p1Model.animations?.map((anim) => (
+                  <button
+                    key={anim.name}
+                    onClick={() => executeAction(1, anim.name)}
+                    disabled={isSimulating && p1Anim !== anim.name}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap backdrop-blur-sm transition-all",
+                      p1Anim === anim.name
+                        ? "border border-blue-500/50 bg-blue-500/20 text-blue-400 shadow-[0_0_10px_rgba(59,130,246,0.2)]"
+                        : "border border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white",
+                      (isPending || isSimulating) &&
+                        p1Anim === anim.name &&
+                        "animate-pulse opacity-70",
+                      isSimulating &&
+                        p1Anim !== anim.name &&
+                        "cursor-not-allowed opacity-50",
+                    )}
+                  >
+                    {anim.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Player 2 Controls */}
+            <div className="flex flex-1 flex-col gap-2 p-3">
+              <p className="text-center text-xs font-bold tracking-widest text-amber-500 uppercase">
+                Player 2
+              </p>
+              <div className="hide-scrollbar flex flex-wrap justify-center gap-2">
+                {p2Model.animations?.map((anim) => (
+                  <button
+                    key={anim.name}
+                    onClick={() => executeAction(2, anim.name)}
+                    disabled={isSimulating && p2Anim !== anim.name}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap backdrop-blur-sm transition-all",
+                      p2Anim === anim.name
+                        ? "border border-amber-500/50 bg-amber-500/20 text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
+                        : "border border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white",
+                      (isPending || isSimulating) &&
+                        p2Anim === anim.name &&
+                        "animate-pulse opacity-70",
+                      isSimulating &&
+                        p2Anim !== anim.name &&
+                        "cursor-not-allowed opacity-50",
+                    )}
+                  >
+                    {anim.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Global Action Simulate Match */}
+          <div className="flex justify-center border-t border-neutral-800/50 bg-black/40 p-3">
+            <button
+              onClick={() => setIsCinematic(true)}
+              disabled={isSimulating || isCinematic || showFight}
+              className="group relative overflow-hidden rounded-full bg-red-600 px-8 py-3 font-bold tracking-widest text-white uppercase shadow-[0_0_15px_rgba(220,38,38,0.5)] transition-all hover:bg-red-500 hover:shadow-[0_0_25px_rgba(220,38,38,0.8)] active:scale-95 disabled:pointer-events-none disabled:opacity-50"
+            >
+              <div className="absolute inset-0 bg-white/20 opacity-0 transition-opacity group-hover:opacity-100" />
+              <span className="relative z-10 flex items-center gap-3">
+                <Swords className="h-5 w-5" />
+                {isCinematic || showFight || isSimulating
+                  ? "Simulating Match..."
+                  : "Auto-Play JSON Match"}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Combat Result Modal (same pattern as missions scout) ── */}
+      {combatResult && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-300">
+          <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-red-500/30 bg-neutral-950 shadow-[0_0_50px_rgba(220,38,38,0.15)] animate-in zoom-in-95 duration-300">
+            {/* Header banner */}
+            <div className="relative h-20 w-full overflow-hidden">
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(220,38,38,0.25)_0%,rgba(0,0,0,0)_70%)]" />
+              <div className="absolute bottom-4 left-4 flex items-center gap-2">
+                <Swords className="size-5 text-red-500" />
+                <h2 className="text-xl font-black uppercase tracking-widest text-white drop-shadow-md">
+                  {combatResult.isPlayer1Winner ? "Victory" : "Defeated"}
+                </h2>
+              </div>
+              <div className="absolute top-3 right-3">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full bg-black/50 text-neutral-400 hover:text-white hover:bg-black/80 backdrop-blur-md"
+                  onClick={() => setCombatResult(null)}
                 >
-                  {anim.name}
-                </button>
-              ))}
+                  <X className="size-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="p-6">
+              {/* Winner avatar */}
+              <div className="mb-6 flex flex-col items-center text-center">
+                <div className="relative mb-3 flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-red-500/50 bg-neutral-900 shadow-[0_0_20px_rgba(220,38,38,0.3)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={
+                      combatResult.isPlayer1Winner
+                        ? `/assets/images/avatars/${combatData.players.player1.avatar?.replace(/\.[^/.]+$/, "")}.webp`
+                        : `/assets/images/characters/${combatData.players.player2.avatar?.replace(/\.[^/.]+$/, "")}.webp`
+                    }
+                    alt="Winner"
+                    className="h-full w-full object-cover object-top"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                  <div className="absolute inset-0 rounded-full shadow-inner" />
+                </div>
+                <h3 className="text-xl font-bold text-white">{combatResult.winnerUsername}</h3>
+                <p className="text-sm font-medium text-red-500 uppercase tracking-widest mt-1">Winner</p>
+              </div>
+
+              {/* Knocked out chip */}
+              <div className="mb-6 flex flex-col items-center justify-center rounded-lg border border-neutral-800 bg-neutral-900/50 p-3 text-center">
+                <span className="text-[10px] font-bold uppercase text-neutral-500 tracking-wider">Knocked Out</span>
+                <span className="mt-0.5 text-sm font-bold text-white/60">
+                  {combatResult.isPlayer1Winner
+                    ? combatData.players.player2.username
+                    : combatData.players.player1.username}
+                </span>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="flex-1 border-neutral-700 bg-transparent text-neutral-300 hover:bg-neutral-800 hover:text-white font-bold uppercase tracking-widest"
+                >
+                  <a href="/missions">
+                    <Swords className="mr-2 size-4" />
+                    Missions
+                  </a>
+                </Button>
+                <Button
+                  asChild
+                  className="flex-1 bg-red-600 hover:bg-red-500 text-white font-black uppercase tracking-widest shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:shadow-[0_0_30px_rgba(220,38,38,0.6)] hover:scale-[1.02] transition-all duration-300"
+                >
+                  <a href="/home">Home</a>
+                </Button>
+              </div>
             </div>
           </div>
         </div>
-
-        {/* Global Action Simulate Match */}
-        <div className="flex justify-center border-t border-neutral-800/50 bg-black/40 p-3">
-          <button
-            onClick={() => setIsCinematic(true)}
-            disabled={isSimulating || isCinematic || showFight}
-            className="group relative overflow-hidden rounded-full bg-red-600 px-8 py-3 font-bold tracking-widest text-white uppercase shadow-[0_0_15px_rgba(220,38,38,0.5)] transition-all hover:bg-red-500 hover:shadow-[0_0_25px_rgba(220,38,38,0.8)] active:scale-95 disabled:pointer-events-none disabled:opacity-50"
-          >
-            <div className="absolute inset-0 bg-white/20 opacity-0 transition-opacity group-hover:opacity-100" />
-            <span className="relative z-10 flex items-center gap-3">
-              <Swords className="h-5 w-5" />
-              {isCinematic || showFight || isSimulating
-                ? "Simulating Match..."
-                : "Auto-Play JSON Match"}
-            </span>
-          </button>
-        </div>
-      </div>
       )}
     </main>
   );
