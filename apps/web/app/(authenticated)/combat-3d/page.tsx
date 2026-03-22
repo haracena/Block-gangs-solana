@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition, useCallback } from "react";
+import { useState, useTransition, useCallback, useEffect, useRef, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, Swords } from "lucide-react";
+import { ArrowLeft, Swords, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MODELS, WEAPONS } from "@/lib/models";
 
@@ -129,7 +130,34 @@ const MOCK_COMBAT_DATA = {
   weaponBroken: false,
 };
 
+/** Decode a JWT stored in localStorage and pull out the subject (user id). */
+function getUserIdFromToken(token: string): string | undefined {
+  if (!token) return undefined;
+  try {
+    const payload = token.split(".")[1] ?? "";
+    const decoded = JSON.parse(atob(payload)) as { sub?: string; id?: string };
+    return decoded.sub || decoded.id;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function Combat3DPage() {
+  return (
+    <Suspense fallback={<div className="flex h-[calc(100dvh-64px)] items-center justify-center bg-neutral-950"><Loader2 className="h-12 w-12 animate-spin text-red-500" /></div>}>
+      <Combat3DPageInner />
+    </Suspense>
+  );
+}
+
+function Combat3DPageInner() {
+  const searchParams = useSearchParams();
+  const missionId = searchParams.get("mission");
+  const targetId = searchParams.get("target");
+
+  const [combatData, setCombatData] = useState<any | null>(null);
+  const [isFetchingData, setIsFetchingData] = useState(true);
+
   const [isPending, startTransition] = useTransition();
 
   // Per-player model selection
@@ -147,23 +175,15 @@ export default function Combat3DPage() {
   const [isCinematic, setIsCinematic] = useState(false);
   const [showFight, setShowFight] = useState(false);
 
-  // HP state — seeded from MOCK data, depletes live during the match
-  const p1MaxHp = MOCK_COMBAT_DATA.players.player1.hp;
-  const p2MaxHp = MOCK_COMBAT_DATA.players.player2.hp;
-  const [p1HP, setP1HP] = useState(p1MaxHp);
-  const [p2HP, setP2HP] = useState(p2MaxHp);
+  const [p1MaxHp, setP1MaxHp] = useState(100);
+  const [p2MaxHp, setP2MaxHp] = useState(100);
+  const [p1HP, setP1HP] = useState(100);
+  const [p2HP, setP2HP] = useState(100);
 
-  // Derive bar color based on remaining HP percentage
-  const hpBarColor = (hp: number, max: number, dir: "ltr" | "rtl") => {
-    const pct = hp / max;
-    if (pct > 0.6)
-      return `linear-gradient(to ${dir === "ltr" ? "right" : "left"}, #14532d, #22c55e)`;
-    if (pct > 0.3)
-      return `linear-gradient(to ${dir === "ltr" ? "right" : "left"}, #78350f, #f59e0b)`;
-    return `linear-gradient(to ${dir === "ltr" ? "right" : "left"}, #7f1d1d, #ef4444)`;
-  };
+  // Ref so handleCinematicEnd (declared before simulateMatch) can call it without stale closure
+  const simulateMatchRef = useRef<(() => void) | null>(null);
 
-  // Floating damage number events
+  // Floating damage number events — must be declared before all early returns
   interface DamageEvent {
     id: number;
     defender: 1 | 2;
@@ -193,10 +213,105 @@ export default function Combat3DPage() {
     setShowFight(true);
     setTimeout(() => {
       setShowFight(false);
-      simulateMatch();
+      // simulateMatch called via effect after state settles
+      simulateMatchRef.current?.();
     }, 1200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    async function initCombat() {
+      try {
+        setIsFetchingData(true);
+        let endpoint = "";
+        let body: any = {};
+        
+        let token = "";
+        if (typeof window !== "undefined") {
+          token = localStorage.getItem("token") || "";
+        }
+        
+        const headers: any = { "Content-Type": "application/json" };
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+
+        if (missionId) {
+          endpoint = "http://localhost:3005/combat/mission";
+          body = { missionId, userId: getUserIdFromToken(token) };
+        } else if (targetId) {
+          endpoint = "http://localhost:3005/combat/simulate";
+          body = { targetId, userId: getUserIdFromToken(token) };
+        } else {
+          setCombatData(MOCK_COMBAT_DATA);
+          setP1MaxHp(MOCK_COMBAT_DATA.players.player1.hp);
+          setP2MaxHp(MOCK_COMBAT_DATA.players.player2.hp);
+          setP1HP(MOCK_COMBAT_DATA.players.player1.hp);
+          setP2HP(MOCK_COMBAT_DATA.players.player2.hp);
+          setIsFetchingData(false);
+          return;
+        }
+
+        const res = await fetch(endpoint, {
+          method: "POST", headers, body: JSON.stringify(body)
+        });
+        
+        if (!res.ok) throw new Error("API simulation failed");
+        
+        const data = await res.json();
+        setCombatData(data);
+        
+        setP1MaxHp(data.players.player1.hp);
+        setP2MaxHp(data.players.player2.hp);
+        setP1HP(data.players.player1.hp);
+        setP2HP(data.players.player2.hp);
+
+        const p2AvatarStr = data.players.player2.avatar?.toLowerCase() || "";
+        let matchedP2 = MODELS[0];
+        if (p2AvatarStr.includes("punk")) matchedP2 = MODELS.find(m => m.id === "punk") || MODELS[0];
+        else if (p2AvatarStr.includes("chicano") || p2AvatarStr.includes("thug") || p2AvatarStr.includes("italian")) matchedP2 = MODELS.find(m => m.id === "chicano") || MODELS[0];
+        setP2Model(matchedP2);
+        
+      } catch(err) {
+        console.error(err);
+      } finally {
+        setIsFetchingData(false);
+      }
+    }
+    initCombat();
+  }, [missionId, targetId]);
+
+  // Auto-start the fight in mission mode once data is fetched
+  useEffect(() => {
+    if (missionId && combatData && !isSimulating) {
+      // Give Three.js ~2 s to load the GLB models before kicking off
+      const timer = setTimeout(() => {
+        setIsCinematic(true);
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+    // Only run once when data first arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionId, combatData]);
+
+  if (isFetchingData || !combatData) {
+    return (
+      <div className="flex flex-col h-[calc(100dvh-64px)] items-center justify-center bg-neutral-950 font-black tracking-widest text-red-500 uppercase">
+        <Loader2 className="mb-4 h-12 w-12 animate-spin" />
+        Loading Arena...
+      </div>
+    );
+  }
+
+  // Derive bar color based on remaining HP percentage
+  const hpBarColor = (hp: number, max: number, dir: "ltr" | "rtl") => {
+    const pct = hp / max;
+    if (pct > 0.6)
+      return `linear-gradient(to ${dir === "ltr" ? "right" : "left"}, #14532d, #22c55e)`;
+    if (pct > 0.3)
+      return `linear-gradient(to ${dir === "ltr" ? "right" : "left"}, #78350f, #f59e0b)`;
+    return `linear-gradient(to ${dir === "ltr" ? "right" : "left"}, #7f1d1d, #ef4444)`;
+  };
+
+  // (DamageEvent state and callbacks now declared before the early return above)
 
   const revertToIdle = (player: 1 | 2) => {
     startTransition(() => {
@@ -250,12 +365,12 @@ export default function Combat3DPage() {
     setP1HP(p1MaxHp);
     setP2HP(p2MaxHp);
 
-    const p1Username = MOCK_COMBAT_DATA.players.player1.username;
+    const p1Username = combatData.players.player1.username;
 
     // We can use a standard for-loop with index to detect the last round
-    for (let i = 0; i < MOCK_COMBAT_DATA.rounds.length; i++) {
-      const round = MOCK_COMBAT_DATA.rounds[i];
-      const isLastRound = i === MOCK_COMBAT_DATA.rounds.length - 1;
+    for (let i = 0; i < combatData.rounds.length; i++) {
+      const round = combatData.rounds[i];
+      const isLastRound = i === combatData.rounds.length - 1;
 
       const isP1Attacking = round.attacker === p1Username;
       const attackerId = isP1Attacking ? 1 : 2;
@@ -324,6 +439,9 @@ export default function Combat3DPage() {
     setIsSimulating(false);
   };
 
+  // Keep the ref up-to-date so handleCinematicEnd always calls the latest version
+  simulateMatchRef.current = simulateMatch;
+
   return (
     <main className="relative flex h-[calc(100dvh-64px)] flex-col overflow-hidden bg-neutral-950 pt-16 text-white">
       {/* ── Dark gradient bg ────────────────────────── */}
@@ -354,7 +472,7 @@ export default function Combat3DPage() {
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="flex items-baseline justify-between">
                 <span className="truncate text-[10px] font-bold tracking-widest text-blue-400 uppercase">
-                  {MOCK_COMBAT_DATA.players.player1.username}
+                  {combatData.players.player1.username}
                 </span>
                 <span className="ml-1 flex-shrink-0 font-mono text-[10px] text-white/50">
                   {p1HP}/{p1MaxHp}
@@ -407,7 +525,7 @@ export default function Combat3DPage() {
                   {p2HP}/{p2MaxHp}
                 </span>
                 <span className="truncate text-[10px] font-bold tracking-widest text-amber-400 uppercase">
-                  {MOCK_COMBAT_DATA.players.player2.username}
+                  {combatData.players.player2.username}
                 </span>
               </div>
               {/* Bar depletes from left — use justify-end so empty space is on left */}
@@ -540,7 +658,8 @@ export default function Combat3DPage() {
         />
       </div>
 
-      {/* ── Animation Controls ──────────────────────── */}
+      {/* ── Animation Controls (PvP / free-play only) ────── */}
+      {!missionId && (
       <div className="relative z-20 flex w-full flex-col border-t border-neutral-800 bg-neutral-950/80 backdrop-blur-md">
         {/* Loading Overlay */}
         {isPending && (
@@ -674,6 +793,7 @@ export default function Combat3DPage() {
           </button>
         </div>
       </div>
+      )}
     </main>
   );
 }

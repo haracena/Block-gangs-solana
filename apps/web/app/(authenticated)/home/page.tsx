@@ -41,9 +41,9 @@ export default function HomePage() {
         alt="Street background"
       />
 
-      <main className="flex flex-col xl:flex-row gap-8 w-full max-w-7xl relative z-10 pt-4">
+      <main className="flex flex-col lg:flex-row gap-8 w-full max-w-7xl relative z-10 pt-4">
         {/* Left Side: Profile Card */}
-        <div className="flex-shrink-0 w-full xl:w-1/3">
+        <div className="flex-shrink-0 w-full lg:w-1/3">
           <div className="text-card-foreground shadow-2xl flex flex-col items-center sticky top-8 bg-neutral-900/40 p-6 rounded-xl border border-white/5 backdrop-blur-sm">
             <h2 className="text-2xl font-black uppercase tracking-wider mb-2 text-primary">
               {userData.username || "Fighter"}
