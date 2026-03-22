@@ -35,19 +35,22 @@ export default function AvatarViewer({ avatarImage }: AvatarViewerProps) {
   const [activeAnim, setActiveAnim] = useState("Idle");
 
   // Format animation list for CharacterModel
-  const animations = useMemo(() => [
-    { name: "Idle", url: ANIM_IDLE },
-    { name: "Punch", url: ANIM_PUNCH },
-    { name: "Kick", url: ANIM_KICK }
-  ], []);
+  const animations = useMemo(
+    () => [
+      { name: "Idle", url: ANIM_IDLE },
+      { name: "Punch", url: ANIM_PUNCH },
+      { name: "Kick", url: ANIM_KICK },
+    ],
+    [],
+  );
 
   // Play random attacks while idle
   useEffect(() => {
     if (activeAnim !== "Idle") return;
 
     // Wait random time between 2 and 5 seconds before attacking
-    const timeToWait = Math.random() * 3000 + 2000;
-    
+    const timeToWait = Math.random() * 3000 + 1000;
+
     const timer = setTimeout(() => {
       const attacks = ["Punch", "Kick"];
       const randomAttack = attacks[Math.floor(Math.random() * attacks.length)];
