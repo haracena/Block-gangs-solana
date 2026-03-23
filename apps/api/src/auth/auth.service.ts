@@ -229,4 +229,38 @@ export class AuthService {
       return null;
     }
   }
+
+  async searchUsers(query: string, excludeUserId: string) {
+    const where: any = {
+      id: {
+        not: excludeUserId,
+      },
+    };
+
+    if (query && query.length >= 2) {
+      where.username = {
+        contains: query,
+        mode: 'insensitive',
+      };
+    } else if (query && query.length < 2) {
+      // If query is provided but too short, don't return anything or return everything?
+      // User says "search query is empty" load 25.
+      // If they type 1 char, maybe we still show the 25 or filter?
+      // Let's stick to: if < 2, ignore filter.
+    }
+
+    return this.prisma.user.findMany({
+      where,
+      select: {
+        id: true,
+        username: true,
+        avatar: true,
+        referenceId: true,
+      },
+      take: query ? 10 : 25,
+      orderBy: {
+        username: 'asc',
+      },
+    });
+  }
 }

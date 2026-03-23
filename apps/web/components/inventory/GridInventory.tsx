@@ -13,18 +13,19 @@ const DEFAULT_FISTS: Weapon = {
     damage: 10,
     accuracy: 90,
     critChance: 33,
-  }
+  },
 };
-
-
 
 export function GridInventory() {
   const TOTAL_SLOTS = 12;
   const queryClient = useQueryClient();
 
   const getAuthHeader = () => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("blockGangsToken") : null;
-    return token ? { "Authorization": `Bearer ${token}` } : {};
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("blockGangsToken")
+        : null;
+    return token ? { Authorization: `Bearer ${token}` } : {};
   };
 
   // 1. Fetch Inventory Query
@@ -32,18 +33,18 @@ export function GridInventory() {
     queryKey: ["inventory"],
     queryFn: async () => {
       const headers = getAuthHeader();
-      if (!headers.Authorization) return [{ ...DEFAULT_FISTS, isEquipped: true }];
+      if (!headers.Authorization)
+        return [{ ...DEFAULT_FISTS, isEquipped: true }];
 
-      const response = await fetch(`http://localhost:3005/inventory`, { headers });
+      const response = await fetch(`http://localhost:3005/inventory`, {
+        headers,
+      });
       if (!response.ok) throw new Error("Failed to fetch inventory");
 
       const data: Weapon[] = await response.json();
       const anyEquipped = data.some((w) => w.isEquipped);
-      
-      return [
-        { ...DEFAULT_FISTS, isEquipped: !anyEquipped },
-        ...data,
-      ];
+
+      return [{ ...DEFAULT_FISTS, isEquipped: !anyEquipped }, ...data];
     },
     enabled: true,
   });
@@ -53,9 +54,9 @@ export function GridInventory() {
     mutationFn: async (weaponId: string) => {
       const res = await fetch("http://localhost:3005/inventory/equip", {
         method: "POST",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
-          ...getAuthHeader()
+          ...getAuthHeader(),
         },
         body: JSON.stringify({ weaponId }),
       });
@@ -72,9 +73,9 @@ export function GridInventory() {
     mutationFn: async () => {
       const res = await fetch("http://localhost:3005/inventory/unequip", {
         method: "POST",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
-          ...getAuthHeader()
+          ...getAuthHeader(),
         },
       });
       if (!res.ok) throw new Error(await res.text());
@@ -86,7 +87,10 @@ export function GridInventory() {
   });
 
   const handleAction = async (weaponId: string, isEquipped: boolean) => {
-    const token = typeof window !== "undefined" ? localStorage.getItem("blockGangsToken") : null;
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("blockGangsToken")
+        : null;
     if (!token) return;
 
     if (weaponId === "fist") {
@@ -111,9 +115,9 @@ export function GridInventory() {
           <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
           Arsenal
         </h3>
-        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+        {/* <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
           {weapons.length} / {TOTAL_SLOTS} Slots
-        </span>
+        </span> */}
       </div>
 
       {isLoading ? (

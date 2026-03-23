@@ -32,4 +32,16 @@ export class InventoryController {
   async unequipWeapon(@Request() req: any) {
     return this.inventoryService.unequipWeapon(req.user.id);
   }
+
+  @Post('transfer')
+  async transferItem(
+    @Request() req: any,
+    @Body('itemId') itemId: string,
+    @Body('recipientId') recipientId: string,
+  ) {
+    if (!itemId || !recipientId) {
+      throw new BadRequestException('itemId and recipientId are required');
+    }
+    return this.inventoryService.transferItem(req.user.id, itemId, recipientId);
+  }
 }

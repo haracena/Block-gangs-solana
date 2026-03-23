@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-import { Crosshair, Trophy, Loader2 } from "lucide-react";
+import { Crosshair, Trophy, Loader2, Send } from "lucide-react";
 import { GridInventory } from "@/components/inventory/GridInventory";
 import { EquippedWeaponCard } from "@/components/inventory/EquippedWeaponCard";
 import dynamic from "next/dynamic";
@@ -156,7 +156,7 @@ export default function HomePage() {
             </Link>
 
             {/* PvP Ranking Card */}
-            <Link
+            {/* <Link
               href="/pvp"
               className="group relative overflow-hidden rounded-xl border border-white/5 bg-neutral-950/80 p-6 backdrop-blur-sm transition-all hover:bg-neutral-900 border-b-4 hover:border-b-yellow-500 hover:-translate-y-1"
             >
@@ -182,6 +182,37 @@ export default function HomePage() {
                 </p>
                 <div className="mt-2 inline-flex items-center text-xs font-black uppercase tracking-widest text-yellow-500 border border-yellow-500/20 px-4 py-2 rounded-md self-start bg-yellow-500/10 group-hover:bg-yellow-500 group-hover:text-neutral-950 transition-all">
                   Enter Arena →
+                </div>
+              </div>´
+            </Link> */}
+
+            {/* Transfer Hub Card (NEW) */}
+            <Link
+              href="/transfer"
+              className="group relative overflow-hidden rounded-xl border border-white/5 bg-neutral-950/80 p-6 backdrop-blur-sm transition-all hover:bg-neutral-900 border-b-4 hover:border-b-blue-500 hover:-translate-y-1 md:col-span-2 lg:col-span-1"
+            >
+              <div className="absolute inset-0">
+                <img
+                  src="/assets/images/backgrounds/basketball-bg.webp"
+                  className="w-full h-full object-cover opacity-10 group-hover:opacity-30 transition-opacity mix-blend-overlay grayscale group-hover:grayscale-0"
+                  alt=""
+                />
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              </div>
+
+              <div className="relative z-10 flex flex-col h-full justify-between gap-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-2xl font-black uppercase tracking-widest text-white group-hover:text-blue-500 transition-colors drop-shadow-md">
+                    Transfer Hub
+                  </h3>
+                  <Send className="w-8 h-8 text-blue-500/50 group-hover:text-blue-500 transition-transform group-hover:scale-110" />
+                </div>
+                <p className="text-sm text-muted-foreground font-medium group-hover:text-neutral-300 transition-colors">
+                  Send your weapons to other players. Secure P2P transfers
+                  powered by GameShift.
+                </p>
+                <div className="mt-2 inline-flex items-center text-xs font-black uppercase tracking-widest text-blue-500 border border-blue-500/20 px-4 py-2 rounded-md self-start bg-blue-500/10 group-hover:bg-blue-500 group-hover:text-white transition-all">
+                  Access Hub →
                 </div>
               </div>
             </Link>

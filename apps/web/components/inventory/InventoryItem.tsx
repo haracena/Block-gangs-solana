@@ -1,3 +1,7 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { Send } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +41,7 @@ export function InventoryItem({
   onAction?: (weaponId: string, isEquipped: boolean) => void;
   isLoading?: boolean;
 }) {
+  const router = useRouter();
   const glowColor =
     weapon.rarity === "legendary"
       ? "from-yellow-500"
@@ -167,6 +172,16 @@ export function InventoryItem({
                 ? "Desequipar"
                 : "Equipar"}
           </button>
+
+          {!weapon.isEquipped && (
+            <button
+              onClick={() => router.push(`/transfer?itemId=${weapon.id}`)}
+              className="h-12 w-12 flex items-center justify-center rounded-md bg-neutral-900 border border-white/10 text-primary hover:bg-neutral-800 transition-all hover:scale-105"
+              title="Transfer NFT"
+            >
+              <Send className="w-5 h-5" />
+            </button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

@@ -72,13 +72,13 @@ export function Navbar() {
             <Map className="w-4 h-4" />
             <span className="hidden md:inline-block">Missions</span>
           </Link>
-          <Link
+          {/* <Link
             href="/pvp"
             className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wider transition-colors ${pathname === "/pvp" ? "text-yellow-500" : "text-yellow-500/50 hover:text-yellow-500"}`}
           >
             <Swords className="w-4 h-4" />
             <span className="hidden md:inline-block">PvP Arena</span>
-          </Link>
+          </Link> */}
         </div>
 
         {/* Actions */}
