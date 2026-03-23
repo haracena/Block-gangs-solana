@@ -2,9 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { type Weapon } from "./InventoryItem";
-import { Sword, Zap, Star, Shield, Loader2, Target } from "lucide-react";
-
-import { getUserId } from "@/lib/auth-utils";
+import { Zap, Star, Loader2, Target } from "lucide-react";
 
 const rarityColors: Record<string, string> = {
   common: "border-neutral-500 shadow-neutral-500/20 text-neutral-400",
@@ -23,19 +21,19 @@ const rarityGlow: Record<string, string> = {
 };
 
 export function EquippedWeaponCard() {
-  const userId = getUserId();
-
   const { data: weapons = [], isLoading } = useQuery({
-    queryKey: ["inventory", userId],
+    queryKey: ["inventory"],
     queryFn: async () => {
-      if (!userId) return [];
-      const response = await fetch(
-        `http://localhost:3005/inventory?userId=${userId}`,
-      );
+      const token = typeof window !== "undefined" ? localStorage.getItem("blockGangsToken") : null;
+      if (!token) return [];
+
+      const response = await fetch(`http://localhost:3005/inventory`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
       if (!response.ok) throw new Error("Failed to fetch inventory");
       return response.json() as Promise<Weapon[]>;
     },
-    enabled: !!userId,
+    enabled: true,
   });
 
   const equippedWeapon = weapons.find((w: any) => w.isEquipped);

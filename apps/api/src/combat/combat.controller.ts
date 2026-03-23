@@ -6,47 +6,53 @@ import {
   BadRequestException,
   Get,
   Query,
+  UseGuards,
 } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { CombatService } from './combat.service';
 
 @Controller('combat')
+@UseGuards(AuthGuard('jwt'))
 export class CombatController {
   constructor(private readonly combatService: CombatService) {}
 
   @Post('simulate')
-  async simulate(@Body('userId') userId: string, @Body('targetId') targetId: any) {
+  async simulate(@Request() req: any, @Body('targetId') targetId: any) {
     if (!targetId) {
       throw new BadRequestException('Valid Target ID is required');
     }
-    const safeUserId = userId || 'd03e361f-b0e6-4819-bfa9-9c1624585f96';
-    return this.combatService.simulateCombat(safeUserId, targetId);
+    return this.combatService.simulateCombat(req.user.id, targetId);
   }
 
   @Post('equip')
-  async equipWeapon(@Body('userId') userId: string, @Body('weaponId') weaponId: string) {
+  async equipWeapon(@Request() req: any, @Body('weaponId') weaponId: string) {
     if (!weaponId) {
       throw new BadRequestException('Weapon ID is required');
     }
-    const safeUserId = userId || 'd03e361f-b0e6-4819-bfa9-9c1624585f96';
-    return this.combatService.equipWeapon(safeUserId, weaponId);
+    return this.combatService.equipWeapon(req.user.id, weaponId);
   }
 
   @Post('mission')
-  async simulateMission(@Body('userId') userId: string, @Body('missionId') missionId: string) {
+  async simulateMission(
+    @Request() req: any,
+    @Body('missionId') missionId: string,
+  ) {
     if (!missionId) {
       throw new BadRequestException('Mission ID is required');
     }
-    const safeUserId = userId || 'd03e361f-b0e6-4819-bfa9-9c1624585f96';
-    return this.combatService.simulateMissionCombat(safeUserId, missionId);
+    return this.combatService.simulateMissionCombat(req.user.id, missionId);
   }
 
   @Get('history')
   async getHistory(
-    @Body('userId') userId: string,
+    @Request() req: any,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 10,
   ) {
-    const safeUserId = userId || 'd03e361f-b0e6-4819-bfa9-9c1624585f96';
-    return this.combatService.getHistory(safeUserId, Number(page), Number(limit));
+    return this.combatService.getHistory(
+      req.user.id,
+      Number(page),
+      Number(limit),
+    );
   }
 }

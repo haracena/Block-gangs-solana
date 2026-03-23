@@ -5,11 +5,13 @@ import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { LogOut, Map, Swords, Home } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
   const [userData, setUserData] = useState<any>(null);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const savedUser = localStorage.getItem("blockGangsUser");
@@ -19,6 +21,9 @@ export function Navbar() {
   }, [pathname]);
 
   const handleLogout = () => {
+    // Clear all queries to prevent data leaking between accounts
+    queryClient.clear();
+
     localStorage.removeItem("blockGangsUser");
     localStorage.removeItem("blockGangsToken");
     toast.success("Signed out successfully.");
@@ -35,12 +40,12 @@ export function Navbar() {
           href="/home"
           className="flex items-center gap-3 hover:opacity-80 transition-opacity"
         >
-          <div className="w-10 h-10 flex-shrink-0 rounded-full border-2 border-primary overflow-hidden bg-neutral-900 flex items-center justify-center">
+          <div className="size-10 flex-shrink-0 rounded-full border border-neutral-700 overflow-hidden bg-neutral-900 flex items-center justify-center">
             {userData.avatar ? (
               <img
                 src={`/assets/images/avatars/${userData.avatar}`}
                 alt="Avatar"
-                className="w-full h-full object-contain"
+                className="size-24 object-contain translate-y-5"
               />
             ) : (
               <span className="font-black text-primary text-xs">BG</span>

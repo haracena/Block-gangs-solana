@@ -1,34 +1,35 @@
-import { Controller, Get, Post, Body, Query, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  UseGuards,
+  Request,
+  BadRequestException,
+} from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { InventoryService } from './inventory.service';
 
 @Controller('inventory')
+@UseGuards(AuthGuard('jwt'))
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
 
   @Get()
-  async getInventory(@Query('userId') userId: string) {
-    if (!userId) {
-      throw new BadRequestException('User ID is required');
-    }
-    return this.inventoryService.getUserInventory(userId);
+  async getInventory(@Request() req: any) {
+    return this.inventoryService.getUserInventory(req.user.id);
   }
 
   @Post('equip')
-  async equipWeapon(
-    @Body('userId') userId: string,
-    @Body('weaponId') weaponId: string,
-  ) {
-    if (!userId || !weaponId) {
-      throw new BadRequestException('userId and weaponId are required');
+  async equipWeapon(@Request() req: any, @Body('weaponId') weaponId: string) {
+    if (!weaponId) {
+      throw new BadRequestException('weaponId is required');
     }
-    return this.inventoryService.equipWeapon(userId, weaponId);
+    return this.inventoryService.equipWeapon(req.user.id, weaponId);
   }
 
   @Post('unequip')
-  async unequipWeapon(@Body('userId') userId: string) {
-    if (!userId) {
-      throw new BadRequestException('userId is required');
-    }
-    return this.inventoryService.unequipWeapon(userId);
+  async unequipWeapon(@Request() req: any) {
+    return this.inventoryService.unequipWeapon(req.user.id);
   }
 }

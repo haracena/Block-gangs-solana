@@ -139,17 +139,10 @@ const MOCK_COMBAT_DATA = {
   weaponBroken: false,
 };
 
-/** Decode a JWT stored in localStorage and pull out the subject (user id). */
-function getUserIdFromToken(token: string): string | undefined {
-  if (!token) return undefined;
-  try {
-    const payload = token.split(".")[1] ?? "";
-    const decoded = JSON.parse(atob(payload)) as { sub?: string; id?: string };
-    return decoded.sub || decoded.id;
-  } catch {
-    return undefined;
-  }
-}
+
+/**
+ * Animation states for the 3D models.
+ */
 
 export default function Combat3DPage() {
   return (
@@ -260,7 +253,7 @@ function Combat3DPageInner() {
 
         let token = "";
         if (typeof window !== "undefined") {
-          token = localStorage.getItem("token") || "";
+          token = localStorage.getItem("blockGangsToken") || "";
         }
 
         const headers: any = { "Content-Type": "application/json" };
@@ -268,10 +261,10 @@ function Combat3DPageInner() {
 
         if (missionId) {
           endpoint = "http://localhost:3005/combat/mission";
-          body = { missionId, userId: getUserIdFromToken(token) };
+          body = { missionId };
         } else if (targetId) {
           endpoint = "http://localhost:3005/combat/simulate";
-          body = { targetId, userId: getUserIdFromToken(token) };
+          body = { targetId };
         } else {
           setCombatData(MOCK_COMBAT_DATA);
           setP1MaxHp(MOCK_COMBAT_DATA.players.player1.hp);
@@ -524,7 +517,7 @@ function Combat3DPageInner() {
               }}
             >
               <span className="text-blue-300">
-                {p1Model.name.slice(0, 2).toUpperCase()}
+                {p1Model?.name ? p1Model.name.slice(0, 2).toUpperCase() : "P1"}
               </span>
             </div>
             {/* Name + bar */}

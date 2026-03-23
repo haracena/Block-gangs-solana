@@ -102,9 +102,9 @@ export class CombatService {
     }
 
     // GameShift Security Check (Only the initiator, checking right before fighting)
-    if (initiator.equippedWeaponId && initiator.wallet) {
+    if (initiator.equippedWeaponId) {
       const isOwned = await this.validateGameShiftWeaponOwnership(
-        initiator.wallet,
+        initiator.referenceId || initiator.id,
         initiator.equippedWeaponId,
       );
       if (!isOwned) {
@@ -131,23 +131,19 @@ export class CombatService {
     const mission = this.MOCK_MISSIONS[missionId];
     if (!mission) throw new NotFoundException('Mission not found');
 
-    let initiator = await this.prisma.user.findUnique({
+    const initiator = await this.prisma.user.findUnique({
       where: { id: initiatorId },
       include: { equippedWeapon: true },
     });
 
     if (!initiator) {
-      // MVP Fallback: just pick the first user available if the auth token is busted
-      initiator = await this.prisma.user.findFirst({
-        include: { equippedWeapon: true },
-      });
-      if (!initiator) throw new NotFoundException('Player not found');
+      throw new NotFoundException('Player not found');
     }
 
     // GameShift Security Check
-    if (initiator.equippedWeaponId && initiator.wallet) {
+    if (initiator.equippedWeaponId) {
       const isOwned = await this.validateGameShiftWeaponOwnership(
-        initiator.wallet,
+        initiator.referenceId || initiator.id,
         initiator.equippedWeaponId,
       );
       if (!isOwned) {
@@ -376,7 +372,7 @@ export class CombatService {
   }
 
   private async validateGameShiftWeaponOwnership(
-    wallet: string,
+    userReferenceId: string,
     weaponId: string,
   ): Promise<boolean> {
     try {
@@ -389,7 +385,7 @@ export class CombatService {
       }
 
       const response = await fetch(
-        `https://api.gameshift.dev/nx/users/${wallet}/items`,
+        `https://api.gameshift.dev/nx/users/${userReferenceId}/items`,
         {
           headers: { 'x-api-key': apiKey, accept: 'application/json' },
         },
@@ -397,7 +393,7 @@ export class CombatService {
 
       if (!response.ok) {
         this.logger.error(
-          `Failed to fetch GameShift items for ${wallet}: ${response.statusText}`,
+          `Failed to fetch GameShift items for ${userReferenceId}: ${response.statusText}`,
         );
         return false;
       }
@@ -405,8 +401,12 @@ export class CombatService {
       const data = await response.json();
       const items = data.data || [];
 
-      // Check if user has an item. For MVP we loosely check if template matches.
-      const ownsWeapon = true; // items.some(...)
+      // Check if user has the specific item.
+      // In GameShift, the item ID is usually in item.id or item.item.id
+      const ownsWeapon = items.some((item: any) => {
+        const id = item.item?.id || item.id;
+        return id === weaponId;
+      });
 
       return ownsWeapon;
     } catch (error) {

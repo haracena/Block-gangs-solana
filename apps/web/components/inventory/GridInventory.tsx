@@ -4,8 +4,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { InventoryItem, type Weapon } from "./InventoryItem";
 import { Loader2 } from "lucide-react";
 
-import { getUserId } from "@/lib/auth-utils";
-
 const DEFAULT_FISTS: Weapon = {
   id: "fist",
   name: "Bare Fists",
@@ -23,15 +21,20 @@ const DEFAULT_FISTS: Weapon = {
 export function GridInventory() {
   const TOTAL_SLOTS = 12;
   const queryClient = useQueryClient();
-  const userId = getUserId();
+
+  const getAuthHeader = () => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("blockGangsToken") : null;
+    return token ? { "Authorization": `Bearer ${token}` } : {};
+  };
 
   // 1. Fetch Inventory Query
   const { data: weapons = [], isLoading } = useQuery({
-    queryKey: ["inventory", userId],
+    queryKey: ["inventory"],
     queryFn: async () => {
-      if (!userId) return [{ ...DEFAULT_FISTS, isEquipped: true }];
+      const headers = getAuthHeader();
+      if (!headers.Authorization) return [{ ...DEFAULT_FISTS, isEquipped: true }];
 
-      const response = await fetch(`http://localhost:3005/inventory?userId=${userId}`);
+      const response = await fetch(`http://localhost:3005/inventory`, { headers });
       if (!response.ok) throw new Error("Failed to fetch inventory");
 
       const data: Weapon[] = await response.json();
@@ -42,7 +45,7 @@ export function GridInventory() {
         ...data,
       ];
     },
-    enabled: true, // we want it to run even if userId is null (to show fists)
+    enabled: true,
   });
 
   // 2. Equip Mutation
@@ -50,8 +53,11 @@ export function GridInventory() {
     mutationFn: async (weaponId: string) => {
       const res = await fetch("http://localhost:3005/inventory/equip", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, weaponId }),
+        headers: { 
+          "Content-Type": "application/json",
+          ...getAuthHeader()
+        },
+        body: JSON.stringify({ weaponId }),
       });
       if (!res.ok) throw new Error(await res.text());
       return res.json();
@@ -66,8 +72,10 @@ export function GridInventory() {
     mutationFn: async () => {
       const res = await fetch("http://localhost:3005/inventory/unequip", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
+        headers: { 
+          "Content-Type": "application/json",
+          ...getAuthHeader()
+        },
       });
       if (!res.ok) throw new Error(await res.text());
       return res.json();
@@ -78,7 +86,8 @@ export function GridInventory() {
   });
 
   const handleAction = async (weaponId: string, isEquipped: boolean) => {
-    if (!userId) return;
+    const token = typeof window !== "undefined" ? localStorage.getItem("blockGangsToken") : null;
+    if (!token) return;
 
     if (weaponId === "fist") {
       if (isEquipped) return;
