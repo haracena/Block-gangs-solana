@@ -10,8 +10,7 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { ArrowLeft, Swords, Loader2, X } from "lucide-react";
+import { Swords, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MODELS, WEAPONS } from "@/lib/models";
@@ -36,6 +35,7 @@ const MOCK_COMBAT_DATA = {
       hp: 120,
       weapon: {
         id: "wpn_001",
+        templateId: "85adc463-cc3f-4444-a5b0-8a1650becd15", // Wooden Bat
         name: "Rusty Pipe",
         image: "https://example.com/weapons/pipe.png",
         rarity: "Common",
@@ -56,6 +56,7 @@ const MOCK_COMBAT_DATA = {
       hp: 100,
       weapon: {
         id: "wpn_002",
+        templateId: "1d6c1827-69f7-4ee2-a5cf-a88e9646b1fc", // Metal Bat
         name: "Baseball Bat",
         image: "https://example.com/weapons/bat.png",
         rarity: "Uncommon",
@@ -169,7 +170,7 @@ function Combat3DPageInner() {
   const missionId = searchParams.get("mission");
   const targetId = searchParams.get("target");
 
-  const [combatData, setCombatData] = useState<any | null>(null);
+  const [combatData, setCombatData] = useState<Record<string, any> | null>(null);
   const [isFetchingData, setIsFetchingData] = useState(true);
 
   const [isPending, startTransition] = useTransition();
@@ -310,7 +311,7 @@ function Combat3DPageInner() {
       } finally {
         setIsFetchingData(false);
       }
-    }
+    };
     initCombat();
   }, [missionId, targetId]);
 
@@ -335,8 +336,8 @@ function Combat3DPageInner() {
   }
 
   // Derive whether each player has a real weapon (not fists)
-  const p1HasWeapon = combatData?.players?.player1?.weapon?.id !== "fist";
-  const p2HasWeapon = combatData?.players?.player2?.weapon?.id !== "fist";
+  const p1HasWeapon = !!combatData?.players?.player1?.weapon && combatData?.players?.player1?.weapon?.id !== "fist";
+  const p2HasWeapon = !!combatData?.players?.player2?.weapon && combatData?.players?.player2?.weapon?.id !== "fist";
 
   // Derive bar color based on remaining HP percentage
   const hpBarColor = (hp: number, max: number, dir: "ltr" | "rtl") => {
@@ -503,7 +504,7 @@ function Combat3DPageInner() {
         className="absolute top-0 left-0 z-0 object-cover h-full object-bottom w-full opacity-50"
       />
       {/* ── Dark gradient bg ────────────────────────── */}
-      <div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,_rgba(220,38,38,0.15)_0%,_rgba(0,0,0,0)_70%)]" />
+      <div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,rgba(220,38,38,0.15)_0%,rgba(0,0,0,0)_70%)]" />
 
       {/* ── HP Bar HUD ─────────────────────────────── */}
       <div className="relative z-20 flex items-center gap-2 px-3 pt-3 pb-2">
@@ -512,7 +513,7 @@ function Combat3DPageInner() {
           <div className="flex flex-1 items-center gap-2 min-w-0">
             {/* Avatar */}
             <div
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border-2 text-xs font-black"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-xs font-black"
               style={{
                 borderColor: p1HP / p1MaxHp <= 0.3 ? "#ef4444" : "#3b82f6",
                 background: "rgba(30,58,138,0.4)",
@@ -573,7 +574,7 @@ function Combat3DPageInner() {
               }}
             >
               <span className="text-amber-300">
-                {p2Model.name.slice(0, 2).toUpperCase()}
+                {(p2Model?.name || "??").slice(0, 2).toUpperCase()}
               </span>
             </div>
             {/* Name + bar */}
@@ -689,31 +690,58 @@ function Combat3DPageInner() {
 
         <CombatScene
           player1={{
-            modelUrl: p1Model.url,
-            animations: p1Model.animations,
+            modelUrl: (p1Model || MODELS[0]).url,
+            animations: (p1Model || MODELS[0]).animations,
             activeAnimation: p1Anim,
             scale: 2.5,
             onAnimationEnd: () => revertToIdle(1),
-            // Only attach weapon mesh if the player actually has one
-            ...(p1HasWeapon && {
-              weaponUrl: WEAPONS[0].url,
-              gripPosition: WEAPONS[0].gripPosition,
-              gripRotation: WEAPONS[0].gripRotation,
-              gripScale: WEAPONS[0].gripScale,
-            }),
+            // Resolve specific weapon model from the expanded WEAPONS list
+            ...(p1HasWeapon && (() => {
+              const weapon = combatData?.players?.player1?.weapon;
+              const templateId = weapon?.templateId;
+              
+              // Find matching model by template ID
+              const wModel = WEAPONS.find(w => w.id === templateId);
+              
+              // Debug mapping
+              console.log(`[P1 Weapon Debug] ID: ${weapon?.id}, Template: ${templateId}, Found Model: ${wModel?.name || "None"}`);
+              
+              // Fallback to Wooden Bat (WEAPONS[0]) if no match
+              const finalModel = wModel || WEAPONS[0];
+              
+              if (!finalModel) return {}; 
+              return {
+                weaponUrl: finalModel.url,
+                gripPosition: finalModel.gripPosition,
+                gripRotation: finalModel.gripRotation,
+                gripScale: finalModel.gripScale,
+              };
+            })()),
           }}
           player2={{
-            modelUrl: p2Model.url,
-            animations: p2Model.animations,
+            modelUrl: (p2Model || MODELS[0]).url,
+            animations: (p2Model || MODELS[0]).animations,
             activeAnimation: p2Anim,
             scale: 2.5,
             onAnimationEnd: () => revertToIdle(2),
-            ...(p2HasWeapon && {
-              weaponUrl: WEAPONS[0].url,
-              gripPosition: WEAPONS[0].gripPosition,
-              gripRotation: WEAPONS[0].gripRotation,
-              gripScale: WEAPONS[0].gripScale,
-            }),
+            ...(p2HasWeapon && (() => {
+              const weapon = combatData?.players?.player2?.weapon;
+              const templateId = weapon?.templateId;
+              const wModel = WEAPONS.find(w => w.id === templateId);
+
+              // Debug mapping
+              console.log(`[P2 Weapon Debug] ID: ${weapon?.id}, Template: ${templateId}, Found Model: ${wModel?.name || "None"}`);
+
+              const finalModel = wModel || WEAPONS[0];
+              
+              if (!finalModel) return {};
+              return {
+                weaponUrl: finalModel.url,
+                gripPosition: finalModel.gripPosition,
+                gripRotation: finalModel.gripRotation,
+                gripScale: finalModel.gripScale,
+              };
+            })()),
           }}
           allowOrbit={!isCinematic}
           isCinematic={isCinematic}
@@ -745,7 +773,7 @@ function Combat3DPageInner() {
                   title={m.name}
                   className={cn(
                     "rounded-lg px-2 py-1 text-[10px] font-bold tracking-widest uppercase transition-all",
-                    p1Model.id === m.id
+                    (p1Model?.id || MODELS[0].id) === m.id
                       ? "border border-blue-500/60 bg-blue-500/20 text-blue-400"
                       : "border border-white/10 text-white/50 hover:border-white/30 hover:text-white/80",
                   )}
@@ -766,7 +794,7 @@ function Combat3DPageInner() {
                   title={m.name}
                   className={cn(
                     "rounded-lg px-2 py-1 text-[10px] font-bold tracking-widest uppercase transition-all",
-                    p2Model.id === m.id
+                    (p2Model?.id || MODELS[0].id) === m.id
                       ? "border border-amber-500/60 bg-amber-500/20 text-amber-400"
                       : "border border-white/10 text-white/50 hover:border-white/30 hover:text-white/80",
                   )}
@@ -784,7 +812,7 @@ function Combat3DPageInner() {
                 Player 1
               </p>
               <div className="hide-scrollbar flex flex-wrap justify-center gap-2">
-                {p1Model.animations?.map((anim) => (
+                {(p1Model?.animations || MODELS[0].animations)?.map((anim) => (
                   <button
                     key={anim.name}
                     onClick={() => executeAction(1, anim.name)}
@@ -814,7 +842,7 @@ function Combat3DPageInner() {
                 Player 2
               </p>
               <div className="hide-scrollbar flex flex-wrap justify-center gap-2">
-                {p2Model.animations?.map((anim) => (
+                {(p2Model?.animations || MODELS[0].animations)?.map((anim) => (
                   <button
                     key={anim.name}
                     onClick={() => executeAction(2, anim.name)}
@@ -868,7 +896,7 @@ function Combat3DPageInner() {
               <div className="absolute bottom-4 left-4 flex items-center gap-2">
                 <Swords className="size-5 text-red-500" />
                 <h2 className="text-xl font-black uppercase tracking-widest text-white drop-shadow-md">
-                  {combatResult.isPlayer1Winner ? "Victory" : "Defeated"}
+                  {combatResult?.isPlayer1Winner ? "Victory" : "Defeated"}
                 </h2>
               </div>
               <div className="absolute top-3 right-3">
@@ -903,8 +931,8 @@ function Combat3DPageInner() {
                   />
                   <div className="absolute inset-0 rounded-full shadow-inner" />
                 </div>
-                <h3 className="text-xl font-bold text-white">
-                  {combatResult.winnerUsername}
+                 <h3 className="text-xl font-bold text-white">
+                  {combatResult?.winnerUsername}
                 </h3>
                 <p className="text-sm font-medium text-red-500 uppercase tracking-widest mt-1">
                   Winner

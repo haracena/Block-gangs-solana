@@ -9,11 +9,22 @@ datasource db {
 
 model Weapon {
   id         String @id
+  templateId String?
+  template   WeaponTemplate? @relation(fields: [templateId], references: [id])
   name       String
   image      String
   rarity     Rarity
-  stats      Json
+  stats      Json           // Per-instance stats (can be customized/leveled up)
   equippedBy User[] @relation("EquippedWeapon")
+}
+
+model WeaponTemplate {
+  id      String   @id // GameShift templateId (UUID)
+  name    String
+  image   String
+  rarity  Rarity
+  stats   Json     // Base stats for players with this weapon type
+  weapons Weapon[]
 }
 
 model User {

@@ -27,10 +27,25 @@ export interface GameModel {
 // Available weapons — static meshes attached to the right hand bone
 export const WEAPONS: WeaponModel[] = [
   {
-    id: "baseball_bat",
-    name: "Baseball Bat",
+    id: "85adc463-cc3f-4444-a5b0-8a1650becd15", // Wooden Baseball Bat
+    name: "Wooden Baseball Bat",
     url: "/assets/models/weapons/baseball-bat-wooden.glb",
-    // Base offsets to start tuning the bat
+    gripPosition: [0, 0.3, 0],
+    gripRotation: [Math.PI / 2, Math.PI * 2, 0],
+    gripScale: 1,
+  },
+  {
+    id: "1d6c1827-69f7-4ee2-a5cf-a88e9646b1fc", // Metal Baseball Bat
+    name: "Metal Baseball Bat",
+    url: "/assets/models/weapons/baseball-bat-metal.glb",
+    gripPosition: [0, 0.3, 0],
+    gripRotation: [Math.PI / 2, Math.PI * 2, 0],
+    gripScale: 1,
+  },
+  {
+    id: "80cb224b-c0c1-4293-9075-13c5aed4400e", // Barbed Wire Baseball Bat
+    name: "Barbed Wire Baseball Bat",
+    url: "/assets/models/weapons/barbed-wire-bat.glb",
     gripPosition: [0, 0.3, 0],
     gripRotation: [Math.PI / 2, Math.PI * 2, 0],
     gripScale: 1,

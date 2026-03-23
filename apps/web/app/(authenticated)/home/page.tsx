@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-import { Crosshair, Trophy } from "lucide-react";
+import { Crosshair, Trophy, Loader2 } from "lucide-react";
 import { GridInventory } from "@/components/inventory/GridInventory";
 import { EquippedWeaponCard } from "@/components/inventory/EquippedWeaponCard";
 import dynamic from "next/dynamic";
+import { useQuery } from "@tanstack/react-query";
+import { getUserId } from "@/lib/auth-utils";
 
 const AvatarViewer = dynamic(() => import("@/components/3d/AvatarViewer"), {
   ssr: false,
@@ -15,22 +17,49 @@ const AvatarViewer = dynamic(() => import("@/components/3d/AvatarViewer"), {
 
 export default function HomePage() {
   const router = useRouter();
-  const [userData, setUserData] = useState<any>(null);
+  const userId = getUserId();
+
+  const { data: userData, isLoading } = useQuery({
+    queryKey: ["profile", userId],
+    queryFn: async () => {
+      const token = localStorage.getItem("blockGangsToken");
+      if (!token || !userId) throw new Error("Not authenticated");
+
+      const response = await fetch("http://localhost:3005/auth/profile", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.removeItem("blockGangsToken");
+          localStorage.removeItem("blockGangsUser");
+          router.push("/");
+        }
+        throw new Error("Failed to fetch profile");
+      }
+      return response.json();
+    },
+    enabled: !!userId,
+  });
 
   useEffect(() => {
-    const savedUser = localStorage.getItem("blockGangsUser");
-    const savedToken = localStorage.getItem("blockGangsToken");
-
-    if (savedUser && savedToken) {
-      const parsed = JSON.parse(savedUser);
-      setUserData(parsed);
-      if (!parsed.avatar) {
-        router.push("/onboarding");
-      }
-    } else {
+    if (!isLoading && userData && !userData.avatar) {
+      router.push("/onboarding");
+    }
+    if (!userId && !isLoading) {
       router.push("/");
     }
-  }, [router]);
+  }, [userData, isLoading, router, userId]);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[calc(100vh-4rem)] items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!userData) return null;
 
@@ -44,7 +73,7 @@ export default function HomePage() {
 
       <main className="flex flex-col lg:flex-row gap-8 w-full max-w-7xl relative z-10 pt-4">
         {/* Left Side: Profile Card */}
-        <div className="flex-shrink-0 w-full lg:w-1/3">
+        <div className="shrink-0 w-full lg:w-1/3">
           <div className="text-card-foreground shadow-2xl flex flex-col items-center sticky top-8 bg-neutral-900/40 p-6 rounded-xl border border-white/5 backdrop-blur-sm">
             <h2 className="text-2xl font-black uppercase tracking-wider mb-2 text-primary">
               {userData.username || "Fighter"}
@@ -67,31 +96,22 @@ export default function HomePage() {
             {/* Equipped Weapon */}
             <EquippedWeaponCard />
 
-            <div className="space-y-3 w-full text-left bg-neutral-950/50 p-4 rounded-lg border border-white/5">
-              <div>
-                <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
-                  Email
-                </span>
-                <p className="font-medium truncate text-sm">{userData.email}</p>
-              </div>
-              {userData.wallet && (
+            <div className="space-y-4 mt-2 w-full text-left bg-neutral-950/50 p-5 rounded-lg border border-white/5 shadow-inner">
+              {userData.gameshiftWallet || userData.wallet ? (
                 <div>
-                  <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
-                    GameShift Wallet
-                  </span>
-                  <p className="font-mono text-[10px] mt-1 p-2 bg-black/50 rounded truncate select-all text-primary/80 border border-primary/20">
-                    {userData.wallet}
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">
+                      GameShift Wallet
+                    </span>
+                    <div className="h-1 w-1 rounded-full bg-primary animate-pulse" />
+                  </div>
+                  <p className="font-mono text-[11px] p-3 bg-black/60 rounded-md select-all text-primary/90 border border-primary/20 break-all leading-relaxed shadow-sm">
+                    {userData.gameshiftWallet || userData.wallet}
                   </p>
                 </div>
-              )}
-              {userData.referenceId && (
-                <div>
-                  <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
-                    Player ID
-                  </span>
-                  <p className="font-mono text-xs mt-1 truncate">
-                    {userData.referenceId}
-                  </p>
+              ) : (
+                <div className="py-2 text-center italic text-muted-foreground text-xs">
+                  Generando Wallet...
                 </div>
               )}
             </div>

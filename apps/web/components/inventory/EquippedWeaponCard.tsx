@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { type Weapon } from "./InventoryItem";
-import { Sword, Zap, Star, Shield, Loader2 } from "lucide-react";
+import { Sword, Zap, Star, Shield, Loader2, Target } from "lucide-react";
 
 import { getUserId } from "@/lib/auth-utils";
 
@@ -22,8 +22,6 @@ const rarityGlow: Record<string, string> = {
   legendary: "shadow-[0_0_25px_rgba(234,179,8,0.2)]",
 };
 
-
-
 export function EquippedWeaponCard() {
   const userId = getUserId();
 
@@ -31,7 +29,9 @@ export function EquippedWeaponCard() {
     queryKey: ["inventory", userId],
     queryFn: async () => {
       if (!userId) return [];
-      const response = await fetch(`http://localhost:3005/inventory?userId=${userId}`);
+      const response = await fetch(
+        `http://localhost:3005/inventory?userId=${userId}`,
+      );
       if (!response.ok) throw new Error("Failed to fetch inventory");
       return response.json() as Promise<Weapon[]>;
     },
@@ -58,7 +58,7 @@ export function EquippedWeaponCard() {
       damage: 10,
       accuracy: 90,
       critChance: 33,
-    }
+    },
   };
 
   const displayRarity = displayWeapon.rarity;
@@ -74,24 +74,17 @@ export function EquippedWeaponCard() {
 
   // Extract color classes safely
   const colorParts = displayColors.split(" ");
-  const borderClass = colorParts.find(c => c.startsWith("border-")) || "";
-  const textClass = colorParts.find(c => c.startsWith("text-")) || "";
+  const borderClass = colorParts.find((c) => c.startsWith("border-")) || "";
+  const textClass = colorParts.find((c) => c.startsWith("text-")) || "";
 
   return (
     <div
       className={`w-full bg-neutral-900/40 rounded-xl border border-white/5 p-4 backdrop-blur-sm shadow-lg ${displayGlow}`}
     >
-      <div className="flex items-center gap-2 mb-3">
-        <Sword className="w-3 h-3 text-primary" />
-        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground">
-          Arma Equipada
-        </span>
-      </div>
-
       <div className="flex items-center gap-4">
         {/* Weapon Image */}
         <div
-          className={`relative w-16 h-16 rounded-lg border-2 ${borderClass} bg-neutral-950/80 flex items-center justify-center p-2 shrink-0 shadow-lg`}
+          className={`relative size-20 rounded-lg border-2 ${borderClass} bg-neutral-950/80 flex items-center justify-center p-2 shrink-0 shadow-lg`}
         >
           <img
             src={displayWeapon.image}
@@ -105,29 +98,43 @@ export function EquippedWeaponCard() {
           <p className="font-black uppercase tracking-wider text-sm text-white truncate">
             {displayWeapon.name}
           </p>
-          <p className={`text-[10px] font-bold uppercase tracking-widest ${textClass} mb-2`}>
+          <p
+            className={`text-[10px] font-bold uppercase tracking-widest ${textClass} mb-2`}
+          >
             {displayRarity}
           </p>
 
           {/* Stats */}
           <div className="grid grid-cols-3 gap-1">
             <div className="flex flex-col items-center bg-black/40 rounded px-1.5 py-1 border border-white/5">
-              <Zap className="w-2.5 h-2.5 text-primary mb-0.5" />
-              <span className="text-[9px] text-muted-foreground uppercase font-bold">DMG</span>
+              <div className="flex gap-1 items-center">
+                <Zap className="w-2.5 h-2.5 text-primary mb-0.5" />
+                <span className="text-[9px] text-muted-foreground uppercase font-bold">
+                  DMG
+                </span>
+              </div>
               <span className="text-[11px] font-mono font-bold text-primary">
                 {stats.damage}
               </span>
             </div>
             <div className="flex flex-col items-center bg-black/40 rounded px-1.5 py-1 border border-white/5">
-              <Star className="w-2.5 h-2.5 text-yellow-400 mb-0.5" />
-              <span className="text-[9px] text-muted-foreground uppercase font-bold">CRIT</span>
+              <div className="flex gap-1 items-center">
+                <Star className="w-2.5 h-2.5 text-yellow-400 mb-0.5" />
+                <span className="text-[9px] text-muted-foreground uppercase font-bold">
+                  CRIT
+                </span>
+              </div>
               <span className="text-[11px] font-mono font-bold text-yellow-400">
                 {stats.critChance}%
               </span>
             </div>
             <div className="flex flex-col items-center bg-black/40 rounded px-1.5 py-1 border border-white/5">
-              <Shield className="w-2.5 h-2.5 text-blue-400 mb-0.5" />
-              <span className="text-[9px] text-muted-foreground uppercase font-bold">ACC</span>
+              <div className="flex gap-1 items-center">
+                <Target className="w-2.5 h-2.5 text-blue-400 mb-0.5" />
+                <span className="text-[9px] text-muted-foreground uppercase font-bold">
+                  ACC
+                </span>
+              </div>
               <span className="text-[11px] font-mono font-bold text-blue-400">
                 {stats.accuracy}%
               </span>

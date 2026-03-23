@@ -17,18 +17,19 @@ interface Combatant {
   activeSkin?: { image: string; name: string } | null; // Add activeSkin object for frontend logic
   hp: number;
   maxHp?: number;
-  weaponData: {
-    id: string;
-    name: string;
-    image: string;
-    rarity: string;
-    stats: {
-      damage: number;
-      accuracy: number;
-      critChance: number;
-      breakChance: number;
+    weaponData: {
+      id: string;
+      templateId?: string;
+      name: string;
+      image: string;
+      rarity: string;
+      stats: {
+        damage: number;
+        accuracy: number;
+        critChance: number;
+        breakChance: number;
+      };
     };
-  };
   equippedWeaponId: number | null;
   alias: string;
   respect: number;
@@ -75,7 +76,7 @@ export class CombatService {
       name: 'Punk',
       hp: 100,
       level: 3,
-      weaponId: 'barbed-wire-bat',
+      weaponId: '80cb224b-c0c1-4293-9075-13c5aed4400e', // Barbed Wire Baseball Bat
       avatar: 'punk-common',
     },
   };
@@ -160,10 +161,16 @@ export class CombatService {
       }
     }
 
-    // Mock Target
-    const targetWeapon = await this.prisma.weapon.findUnique({
+    // Mock Target weapon using a full template if available
+    const targetWeaponTemplate = await (this.prisma as any).weaponTemplate.findUnique({
       where: { id: mission.weaponId },
     });
+
+    // Mock an "equippedWeapon" object for the bot
+    const targetWeaponMock = targetWeaponTemplate ? {
+      ...targetWeaponTemplate,
+      templateId: targetWeaponTemplate.id,
+    } : undefined;
 
     const targetUserMock = {
       id: `bot-${missionId}`,
@@ -171,7 +178,7 @@ export class CombatService {
       avatar: mission.avatar,
       level: mission.level,
       hp: mission.hp,
-      equippedWeapon: targetWeapon || undefined,
+      equippedWeapon: targetWeaponMock,
     };
 
     const p1 = this.prepareCombatant(initiator, 'player1');
@@ -196,9 +203,14 @@ export class CombatService {
   }
 
   private async grantRandomNFT(user: any) {
-    const templates = GAME_CONSTANTS.NFT_TEMPLATES;
+    const templates = await (this.prisma as any).weaponTemplate.findMany();
+    // Exclude 'fists' from possible rewards
+    const rewardTemplates = templates.filter((t: any) => t.id !== 'fists');
+    
+    if (rewardTemplates.length === 0) return null;
+
     const randomTemplate =
-      templates[Math.floor(Math.random() * templates.length)];
+      rewardTemplates[Math.floor(Math.random() * rewardTemplates.length)];
 
     const apiKey = process.env.GAMESHIFT_API_KEY;
     if (!apiKey) {
@@ -451,8 +463,9 @@ export class CombatService {
     const defaultWeapon = GAME_CONSTANTS.DEFAULT_WEAPON;
     const defaultStats = defaultWeapon.stats;
 
-    let weaponData = {
+    let weaponData: Combatant['weaponData'] = {
       id: defaultWeapon.id,
+      templateId: undefined,
       name: defaultWeapon.name,
       image: defaultWeapon.image,
       rarity: defaultWeapon.rarity,
@@ -460,10 +473,14 @@ export class CombatService {
     };
 
     if (equippedWeapon) {
+      // DEBUG: Log the raw object from Prisma
+      this.logger.log(`[Combat Raw Weapon] ${JSON.stringify(equippedWeapon)}`);
+      
       const stats = (equippedWeapon.stats as any) || {};
 
       weaponData = {
         id: equippedWeapon.id,
+        templateId: equippedWeapon.templateId,
         name: equippedWeapon.name,
         image: equippedWeapon.image,
         rarity: equippedWeapon.rarity,
@@ -471,8 +488,11 @@ export class CombatService {
           damage: stats.damage || defaultStats.damage,
           accuracy: stats.accuracy || defaultStats.accuracy,
           critChance: stats.critChance || defaultStats.critChance,
+          breakChance: stats.breakChance || defaultStats.breakChance,
         },
       };
+      
+      this.logger.log(`[Combat Prepare] User ${user.username} weapon: ${weaponData.name}, templateId: ${weaponData.templateId}`);
     }
 
     const level = user.level || 1;
@@ -521,7 +541,7 @@ export class CombatService {
   }
 
   public mapPlayerInfo(p: Combatant) {
-    return {
+    const result = {
       id: p.id,
       username: p.username,
       avatar: p.avatar,
@@ -530,6 +550,9 @@ export class CombatService {
       hp: p.hp,
       weapon: p.weaponData,
     };
+    
+    this.logger.log(`[Combat Map] Player ${p.username} weapon templateId: ${result.weapon?.templateId}`);
+    return result;
   }
 
   private generateDescription(

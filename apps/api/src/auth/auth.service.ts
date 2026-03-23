@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException, InternalServerErrorException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  InternalServerErrorException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import * as crypto from 'crypto';
@@ -12,12 +17,15 @@ export class AuthService {
   ) {}
 
   async register(email: string, pass: string) {
-    if (!email || !pass) throw new UnauthorizedException('Email and password required');
+    if (!email || !pass)
+      throw new UnauthorizedException('Email and password required');
 
     const formatEmail = email.toLowerCase().trim();
-    
+
     // Check if user exists
-    const existing = await this.prisma.user.findUnique({ where: { email: formatEmail } });
+    const existing = await this.prisma.user.findUnique({
+      where: { email: formatEmail },
+    });
     if (existing) {
       throw new ConflictException('User already exists');
     }
@@ -35,7 +43,7 @@ export class AuthService {
       const gsResponse = await fetch('https://api.gameshift.dev/nx/users', {
         method: 'POST',
         headers: {
-          'Accept': 'application/json',
+          Accept: 'application/json',
           'Content-Type': 'application/json',
           'x-api-key': apiKey,
         },
@@ -63,7 +71,12 @@ export class AuthService {
       const access_token = await this.jwtService.signAsync(payload);
 
       return {
-        user: { id: user.id, email: user.email, wallet: user.wallet, referenceId: user.referenceId },
+        user: {
+          id: user.id,
+          email: user.email,
+          wallet: user.wallet,
+          referenceId: user.referenceId,
+        },
         gameshift: gsData,
         access_token,
       };
@@ -76,7 +89,9 @@ export class AuthService {
     if (!email || !pass) throw new UnauthorizedException('KOs');
 
     const formatEmail = email.toLowerCase().trim();
-    const user = await this.prisma.user.findUnique({ where: { email: formatEmail } });
+    const user = await this.prisma.user.findUnique({
+      where: { email: formatEmail },
+    });
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -90,12 +105,25 @@ export class AuthService {
     const access_token = await this.jwtService.signAsync(payload);
 
     return {
-      user: { id: user.id, email: user.email, wallet: user.wallet, referenceId: user.referenceId, username: user.username, avatar: user.avatar, gender: user.gender },
+      user: {
+        id: user.id,
+        email: user.email,
+        wallet: user.wallet,
+        referenceId: user.referenceId,
+        username: user.username,
+        avatar: user.avatar,
+        gender: user.gender,
+      },
       access_token,
     };
   }
 
-  async completeProfile(userId: string, username: string, avatar: string, gender: string) {
+  async completeProfile(
+    userId: string,
+    username: string,
+    avatar: string,
+    gender: string,
+  ) {
     const existing = await this.prisma.user.findUnique({ where: { username } });
     if (existing && existing.id !== userId) {
       throw new ConflictException('Username is already taken');
@@ -108,9 +136,97 @@ export class AuthService {
 
     return {
       user: {
-        id: updated.id, email: updated.email, wallet: updated.wallet, referenceId: updated.referenceId,
-        username: updated.username, avatar: updated.avatar, gender: updated.gender
-      }
+        id: updated.id,
+        email: updated.email,
+        wallet: updated.wallet,
+        referenceId: updated.referenceId,
+        username: updated.username,
+        avatar: updated.avatar,
+        gender: updated.gender,
+      },
     };
+  }
+
+  async getProfile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        equippedWeapon: true,
+      },
+    });
+
+    if (!user) throw new UnauthorizedException('User not found');
+
+    // Fetch fresh wallet from GameShift if referenceId exists
+    let gameshiftWallet = user.wallet;
+    if (user.referenceId) {
+      try {
+        const gsWallet = await this.getGameShiftWallet(user.referenceId);
+        // Correctly handle both direct "address" or nested "data.address" structures
+        const finalGsAddress = gsWallet?.address || gsWallet?.data?.address;
+        
+        if (finalGsAddress) {
+          gameshiftWallet = finalGsAddress;
+
+          // Sync back to DB if different
+          if (gameshiftWallet !== user.wallet) {
+            await this.prisma.user.update({
+              where: { id: user.id },
+              data: { wallet: gameshiftWallet },
+            });
+          }
+        }
+      } catch (error) {
+        console.error(
+          'Error fetching GameShift wallet for profile view:',
+          error,
+        );
+      }
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      avatar: user.avatar,
+      gender: user.gender,
+      wallet: user.wallet,
+      gameshiftWallet,
+      referenceId: user.referenceId,
+      equippedWeapon: user.equippedWeapon,
+    };
+  }
+
+  private async getGameShiftWallet(referenceId: string) {
+    const apiKey = process.env.GAMESHIFT_API_KEY;
+    if (!apiKey) {
+      console.warn('GAMESHIFT_API_KEY is missing in AuthService');
+      return null;
+    }
+
+    try {
+      const url = `https://api.gameshift.dev/nx/users/${referenceId}/wallet-address`;
+      console.log(`Fetching GameShift Wallet for: ${referenceId}`);
+      
+      const response = await fetch(url, {
+        headers: {
+          'x-api-key': apiKey,
+          Accept: 'application/json',
+        },
+      });
+
+      const body = await response.json();
+      console.log('GameShift Wallet Response:', body);
+
+      if (!response.ok) {
+        console.error(`GameShift API Error (${response.status}):`, body);
+        return null;
+      }
+      
+      return body;
+    } catch (error) {
+      console.error('Error in getGameShiftWallet fetch:', error);
+      return null;
+    }
   }
 }

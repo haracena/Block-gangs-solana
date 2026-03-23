@@ -2,51 +2,86 @@ import { PrismaClient, Rarity } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-const MELEE_WEAPONS = [
+const WEAPON_TEMPLATES = [
   {
-    id: 'baseball-bat-metal',
+    id: '1d6c1827-69f7-4ee2-a5cf-a88e9646b1fc', // Metal Baseball Bat
     name: 'Metal Baseball Bat',
-    image: 'assets/images/weapons/melee/baseball-bat-metal.webp',
+    image: '/assets/images/weapons/melee/baseball-bat-metal.webp',
     rarity: Rarity.Rare,
-    stats: { damage: 35, accuracy: 80, critChance: 15, breakChance: 4 },
+    stats: { damage: 30, accuracy: 90, critChance: 20, breakChance: 0 },
   },
   {
-    id: 'baseball-bat-wooden',
+    id: '85adc463-cc3f-4444-a5b0-8a1650becd15', // Wooden Baseball Bat
     name: 'Wooden Baseball Bat',
-    image: 'assets/images/weapons/melee/baseball-bat-wooden.webp',
+    image: '/assets/images/weapons/melee/baseball-bat-wooden.webp',
     rarity: Rarity.Uncommon,
-    stats: { damage: 30, accuracy: 75, critChance: 15, breakChance: 15 },
+    stats: { damage: 25, accuracy: 85, critChance: 15, breakChance: 0 },
   },
   {
-    id: 'barbed-wire-bat',
+    id: '80cb224b-c0c1-4293-9075-13c5aed4400e', // Barbed Wire Baseball Bat
     name: 'Barbed Wire Baseball Bat',
-    image: 'assets/images/weapons/melee/baseball-bat-barbed-wire.webp',
+    image: '/assets/images/weapons/melee/baseball-bat-barbed-wire.webp',
     rarity: Rarity.Epic,
-    stats: { damage: 32, accuracy: 75, critChance: 15, breakChance: 15 },
+    stats: { damage: 35, accuracy: 85, critChance: 25, breakChance: 0 },
+  },
+  {
+    id: 'fists', // Bare Fists
+    name: 'Bare Fists',
+    image: '/assets/images/weapons/melee/fists.webp',
+    rarity: Rarity.Common,
+    stats: { damage: 10, accuracy: 90, critChance: 33, breakChance: 0 },
+  },
+];
+
+// Instances (for testing/seed players)
+const WEAPON_INSTANCES = [
+  {
+    id: 'test-metal-bat',
+    templateId: '1d6c1827-69f7-4ee2-a5cf-a88e9646b1fc',
+    name: 'Metal Baseball Bat',
+    image: '/assets/images/weapons/melee/baseball-bat-metal.webp',
+    rarity: Rarity.Rare,
+    stats: { damage: 30, accuracy: 90, critChance: 20, breakChance: 0 },
+  },
+  {
+    id: 'test-wooden-bat',
+    templateId: '85adc463-cc3f-4444-a5b0-8a1650becd15',
+    name: 'Wooden Baseball Bat',
+    image: '/assets/images/weapons/melee/baseball-bat-wooden.webp',
+    rarity: Rarity.Uncommon,
+    stats: { damage: 25, accuracy: 85, critChance: 15, breakChance: 0 },
+  },
+  {
+    id: 'test-barbed-bat',
+    templateId: '80cb224b-c0c1-4293-9075-13c5aed4400e',
+    name: 'Barbed Wire Baseball Bat',
+    image: '/assets/images/weapons/melee/baseball-bat-barbed-wire.webp',
+    rarity: Rarity.Epic,
+    stats: { damage: 35, accuracy: 85, critChance: 25, breakChance: 0 },
   },
 ];
 
 async function main() {
-  console.log('Seeding weapons...');
+  console.log('Seeding Weapon Templates...');
 
-  for (const weapon of MELEE_WEAPONS) {
-    const existing = await prisma.weapon.findUnique({
-      where: { id: weapon.id },
+  for (const template of WEAPON_TEMPLATES) {
+    await prisma.weaponTemplate.upsert({
+      where: { id: template.id },
+      update: template,
+      create: template,
     });
+    console.log(`Template Synced: ${template.name}`);
+  }
 
-    if (!existing) {
-      await prisma.weapon.create({
-        data: weapon,
-      });
-      console.log(`Created: ${weapon.name}`);
-    } else {
-      // Update image to ensure path is correct
-      await prisma.weapon.update({
-        where: { id: weapon.id },
-        data: { image: weapon.image },
-      });
-      console.log(`Updated (Image): ${weapon.name}`);
-    }
+  console.log('Seeding Weapon Instances...');
+
+  for (const instance of WEAPON_INSTANCES) {
+    await prisma.weapon.upsert({
+      where: { id: instance.id },
+      update: instance,
+      create: instance,
+    });
+    console.log(`Instance Synced: ${instance.id} (${instance.name})`);
   }
 
   console.log('Done!');

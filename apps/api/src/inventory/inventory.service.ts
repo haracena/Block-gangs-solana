@@ -3,13 +3,7 @@ import { Rarity } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GAME_CONSTANTS } from '../common/constants';
 
-interface GameShiftItem {
-  id: string;
-  templateId?: string;
-  name?: string;
-  image?: string;
-  rarity?: string;
-}
+
 
 @Injectable()
 export class InventoryService {
@@ -30,8 +24,12 @@ export class InventoryService {
       return [];
     }
 
-    // Fetch all weapons in our DB to match stats
-    const localWeapons = await this.prisma.weapon.findMany();
+    // Fetch all weapons and templates in our DB to match stats
+    // Usamos casts a any temporalmente si el cliente de Prisma no se ha refrescado en el IDE
+    const [localWeapons, weaponTemplates] = await Promise.all([
+      (this.prisma.weapon as any).findMany({ include: { template: true } }),
+      (this.prisma.weaponTemplate as any).findMany(),
+    ]);
 
     const referenceId = user.referenceId || user.id;
     try {
@@ -61,20 +59,24 @@ export class InventoryService {
         return item.type === 'Asset' || item.type === 'UniqueAsset';
       });
 
-      return this.mapItems(assets, user.equippedWeaponId, localWeapons);
+      return this.mapItems(assets, user.equippedWeaponId, localWeapons, weaponTemplates);
     } catch (error) {
       this.logger.error(`Error fetching assets for ${referenceId}:`, error);
       return [];
     }
   }
 
-  private mapItems(items: any[], equippedWeaponId: string | null = null, localWeapons: any[] = []) {
+  private mapItems(
+    items: any[],
+    equippedWeaponId: string | null = null,
+    localWeapons: any[] = [],
+    weaponTemplates: any[] = [],
+  ) {
     this.logger.log(`Mapping ${items.length} items from GameShift...`);
     return items.map((gsItem: any) => {
       const asset = gsItem.item || gsItem;
-      
-      const localWeapon = localWeapons.find(w => w.id === asset.id);
-      
+      const localWeapon = localWeapons.find((w) => w.id === asset.id);
+
       // Try multiple ways to find the template/type ID
       let idFromAttributes = '';
       if (asset.attributes && Array.isArray(asset.attributes)) {
@@ -84,23 +86,31 @@ export class InventoryService {
 
       const templateId = asset.templateId || idFromAttributes;
 
-      const template = GAME_CONSTANTS.NFT_TEMPLATES.find(
-        (t) => 
-          t.id === templateId || 
-          t.name.toLowerCase() === (asset.name || '').toLowerCase() ||
-          t.id === idFromAttributes,
+      // Look up template in DB
+      const dbTemplate = weaponTemplates.find(
+        (t) =>
+          t.id === templateId ||
+          t.name.toLowerCase() === (asset.name || '').toLowerCase(),
       );
 
       const isEquipped = equippedWeaponId !== null && asset.id === equippedWeaponId;
-      const stats = localWeapon?.stats || GAME_CONSTANTS.DEFAULT_WEAPON.stats;
 
-      if (template) {
+      // PRIORIDADES DE STATS:
+      // 1. Stats de la DB Local (Instancia específica)
+      // 2. Stats del Template en la DB (Configuración base)
+      // 3. Stats por defecto (Fists)
+      const stats =
+        localWeapon?.stats ||
+        dbTemplate?.stats ||
+        GAME_CONSTANTS.DEFAULT_WEAPON.stats;
+
+      if (dbTemplate) {
         return {
           id: asset.id,
-          templateId: template.id,
-          name: template.name,
-          image: template.image,
-          rarity: template.rarity.toLowerCase(),
+          templateId: dbTemplate.id,
+          name: dbTemplate.name,
+          image: dbTemplate.image,
+          rarity: dbTemplate.rarity.toLowerCase(),
           isEquipped,
           stats,
         };
@@ -108,6 +118,7 @@ export class InventoryService {
 
       return {
         id: asset.id,
+        templateId,
         name: asset.name || 'Unknown Weapon',
         image: asset.imageUrl || asset.image || '/assets/images/weapons/melee/fists.webp',
         rarity: (asset.rarity || 'common').toLowerCase(),
@@ -138,19 +149,23 @@ export class InventoryService {
 
     // Sync weapon data to our local DB (upsert)
     // We only set stats on CREATE, to avoid overwriting custom values from Prisma Studio during UPDATE
-    await this.prisma.weapon.upsert({
+    // Sync weapon data to our local DB (upsert)
+    // We only set stats on CREATE, to avoid overwriting custom values from Prisma Studio during UPDATE
+    await (this.prisma.weapon as any).upsert({
       where: { id: weaponId },
       update: {
+        templateId: weapon.templateId,
         name: weapon.name,
         image: weapon.image,
         rarity: this.mapRarity(weapon.rarity as string),
       },
       create: {
         id: weaponId,
+        templateId: weapon.templateId,
         name: weapon.name,
         image: weapon.image,
         rarity: this.mapRarity(weapon.rarity as string),
-        stats: GAME_CONSTANTS.DEFAULT_WEAPON.stats,
+        stats: weapon.stats || GAME_CONSTANTS.DEFAULT_WEAPON.stats,
       },
     });
 

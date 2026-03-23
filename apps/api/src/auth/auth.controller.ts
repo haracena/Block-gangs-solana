@@ -1,4 +1,4 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, Request, Get } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 
@@ -24,5 +24,11 @@ export class AuthController {
     @Body() body: { username: string; avatar: string; gender: string }
   ) {
     return this.authService.completeProfile(req.user.id, body.username, body.avatar, body.gender);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Get('profile')
+  async getProfile(@Request() req) {
+    return this.authService.getProfile(req.user.id);
   }
 }
