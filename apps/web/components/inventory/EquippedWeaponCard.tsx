@@ -1,122 +1,81 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Sword, Zap, Shield, Star } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { type Weapon } from "./InventoryItem";
+import { Sword, Zap, Star, Shield, Loader2 } from "lucide-react";
 
-type Weapon = {
-  id: string;
-  name: string;
-  image: string;
-  rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
-  isEquipped?: boolean;
-};
+import { getUserId } from "@/lib/auth-utils";
 
 const rarityColors: Record<string, string> = {
-  common: "text-neutral-400 border-neutral-500",
-  uncommon: "text-green-400 border-green-500",
-  rare: "text-blue-400 border-blue-500",
-  epic: "text-purple-400 border-purple-500",
-  legendary: "text-yellow-400 border-yellow-500",
+  common: "border-neutral-500 shadow-neutral-500/20 text-neutral-400",
+  uncommon: "border-green-500 shadow-green-500/20 text-green-400",
+  rare: "border-blue-500 shadow-blue-500/20 text-blue-400",
+  epic: "border-purple-500 shadow-purple-500/20 text-purple-400",
+  legendary: "border-yellow-500 shadow-yellow-500/20 text-yellow-400",
 };
 
 const rarityGlow: Record<string, string> = {
-  common: "shadow-neutral-500/20",
-  uncommon: "shadow-green-500/20",
-  rare: "shadow-blue-500/30",
-  epic: "shadow-purple-500/30",
-  legendary: "shadow-yellow-500/40",
+  common: "shadow-[0_0_15px_rgba(115,115,115,0.1)]",
+  uncommon: "shadow-[0_0_15px_rgba(34,197,94,0.15)]",
+  rare: "shadow-[0_0_15px_rgba(59,130,246,0.15)]",
+  epic: "shadow-[0_0_15px_rgba(168,85,247,0.15)]",
+  legendary: "shadow-[0_0_25px_rgba(234,179,8,0.2)]",
 };
 
-// Default stats for all weapons (from GAME_CONSTANTS.DEFAULT_WEAPON)
-const WEAPON_STATS = {
-  attack: 150,
-  critChance: 0.15,
-  critMultiplier: 1.5,
-};
 
-function getUserIdFromToken(token: string): string | undefined {
-  if (!token) return undefined;
-  try {
-    const payload = token.split(".")[1] ?? "";
-    const decoded = JSON.parse(atob(payload)) as { sub?: string; id?: string };
-    return decoded.sub || decoded.id;
-  } catch {
-    return undefined;
-  }
-}
 
 export function EquippedWeaponCard() {
-  const [weapon, setWeapon] = useState<Weapon | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const userId = getUserId();
 
-  useEffect(() => {
-    async function fetchEquipped() {
-      try {
-        const token = localStorage.getItem("blockGangsToken") ?? "";
-        const userId = getUserIdFromToken(token);
-        if (!userId) {
-          setIsLoading(false);
-          return;
-        }
+  const { data: weapons = [], isLoading } = useQuery({
+    queryKey: ["inventory", userId],
+    queryFn: async () => {
+      if (!userId) return [];
+      const response = await fetch(`http://localhost:3005/inventory?userId=${userId}`);
+      if (!response.ok) throw new Error("Failed to fetch inventory");
+      return response.json() as Promise<Weapon[]>;
+    },
+    enabled: !!userId,
+  });
 
-        const res = await fetch(
-          `http://localhost:3005/inventory?userId=${userId}`,
-        );
-        if (!res.ok) throw new Error("Failed to fetch");
-
-        const data: Weapon[] = await res.json();
-        const equipped = data.find((w) => w.isEquipped);
-        setWeapon(equipped ?? null);
-      } catch {
-        setWeapon(null);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchEquipped();
-  }, []);
-
-  const rarity = weapon?.rarity ?? "common";
-  const colors = rarityColors[rarity] ?? rarityColors.common;
-  const glow = rarityGlow[rarity] ?? rarityGlow.common;
+  const equippedWeapon = weapons.find((w: any) => w.isEquipped);
 
   if (isLoading) {
     return (
-      <div className="w-full bg-neutral-900/40 rounded-xl border border-white/5 p-4 animate-pulse">
-        <div className="h-4 w-24 bg-neutral-800 rounded mb-3" />
-        <div className="flex gap-3">
-          <div className="w-16 h-16 bg-neutral-800 rounded-lg" />
-          <div className="flex-1 space-y-2">
-            <div className="h-3 w-3/4 bg-neutral-800 rounded" />
-            <div className="h-3 w-1/2 bg-neutral-800 rounded" />
-          </div>
-        </div>
+      <div className="w-full bg-neutral-900/40 rounded-xl border border-white/5 p-8 flex items-center justify-center backdrop-blur-sm">
+        <Loader2 className="w-6 h-6 text-primary animate-spin" />
       </div>
     );
   }
 
-  // Bare Fists fallback
-  const displayWeapon = weapon ?? {
+  // Fallback weapon logic (Bare Fists)
+  const displayWeapon = equippedWeapon ?? {
     id: "fist",
     name: "Bare Fists",
     image: "/assets/images/weapons/melee/fists.webp",
     rarity: "common" as const,
-    stats: undefined
+    stats: {
+      damage: 10,
+      accuracy: 90,
+      critChance: 33,
+    }
   };
 
   const displayRarity = displayWeapon.rarity;
-  const displayColors = rarityColors[displayRarity] ?? rarityColors.common;
-  const displayGlow = rarityGlow[displayRarity] ?? rarityGlow.common;
+  const displayColors = rarityColors[displayRarity] || rarityColors.common;
+  const displayGlow = rarityGlow[displayRarity] || rarityGlow.common;
 
-  // Default stats fallback (matching constants.ts)
-  const defaultStats = {
+  // Stats fallback
+  const stats = (displayWeapon as any).stats || {
     damage: 10,
     accuracy: 90,
     critChance: 33,
   };
 
-  const stats = (displayWeapon as any).stats || defaultStats;
+  // Extract color classes safely
+  const colorParts = displayColors.split(" ");
+  const borderClass = colorParts.find(c => c.startsWith("border-")) || "";
+  const textClass = colorParts.find(c => c.startsWith("text-")) || "";
 
   return (
     <div
@@ -132,7 +91,7 @@ export function EquippedWeaponCard() {
       <div className="flex items-center gap-4">
         {/* Weapon Image */}
         <div
-          className={`relative w-16 h-16 rounded-lg border-2 ${displayColors} bg-neutral-950/80 flex items-center justify-center p-2 shrink-0 shadow-lg`}
+          className={`relative w-16 h-16 rounded-lg border-2 ${borderClass} bg-neutral-950/80 flex items-center justify-center p-2 shrink-0 shadow-lg`}
         >
           <img
             src={displayWeapon.image}
@@ -146,7 +105,7 @@ export function EquippedWeaponCard() {
           <p className="font-black uppercase tracking-wider text-sm text-white truncate">
             {displayWeapon.name}
           </p>
-          <p className={`text-[10px] font-bold uppercase tracking-widest ${displayColors.split(" ")[0]} mb-2`}>
+          <p className={`text-[10px] font-bold uppercase tracking-widest ${textClass} mb-2`}>
             {displayRarity}
           </p>
 

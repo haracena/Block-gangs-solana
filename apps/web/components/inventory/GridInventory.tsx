@@ -1,126 +1,99 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { InventoryItem, type Weapon } from "./InventoryItem";
 import { Loader2 } from "lucide-react";
 
-/** Decode a JWT stored in localStorage and pull out the subject (user id). */
-function getUserIdFromToken(token: string): string | undefined {
-  if (!token) return undefined;
-  try {
-    const payload = token.split(".")[1] ?? "";
-    const decoded = JSON.parse(atob(payload)) as { sub?: string; id?: string };
-    return decoded.sub || decoded.id;
-  } catch {
-    return undefined;
-  }
-}
+import { getUserId } from "@/lib/auth-utils";
 
 const DEFAULT_FISTS: Weapon = {
   id: "fist",
   name: "Bare Fists",
   image: "/assets/images/weapons/melee/fists.webp",
   rarity: "common",
+  stats: {
+    damage: 10,
+    accuracy: 90,
+    critChance: 33,
+  }
 };
+
+
 
 export function GridInventory() {
   const TOTAL_SLOTS = 12;
-  const [weapons, setWeapons] = useState<Weapon[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const userId = getUserId();
 
-  const getUserId = () => {
-    const token = localStorage.getItem("blockGangsToken") ?? "";
-    return getUserIdFromToken(token);
-  };
+  // 1. Fetch Inventory Query
+  const { data: weapons = [], isLoading } = useQuery({
+    queryKey: ["inventory", userId],
+    queryFn: async () => {
+      if (!userId) return [{ ...DEFAULT_FISTS, isEquipped: true }];
 
-  const fetchInventory = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const userId = getUserId();
-      if (!userId) {
-        setWeapons([{ ...DEFAULT_FISTS, isEquipped: true }]);
-        return;
-      }
-
-      const response = await fetch(
-        `http://localhost:3005/inventory?userId=${userId}`,
-      );
+      const response = await fetch(`http://localhost:3005/inventory?userId=${userId}`);
       if (!response.ok) throw new Error("Failed to fetch inventory");
 
       const data: Weapon[] = await response.json();
-
-      // Bare Fists is equipped only when no real weapon is equipped
       const anyEquipped = data.some((w) => w.isEquipped);
-      const inventory: Weapon[] = [
+      
+      return [
         { ...DEFAULT_FISTS, isEquipped: !anyEquipped },
         ...data,
       ];
+    },
+    enabled: true, // we want it to run even if userId is null (to show fists)
+  });
 
-      setWeapons(inventory);
-    } catch (error) {
-      console.error("Error fetching inventory:", error);
-      setWeapons([{ ...DEFAULT_FISTS, isEquipped: true }]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchInventory();
-  }, [fetchInventory]);
-
-  const handleAction = async (weaponId: string, isEquipped: boolean) => {
-    const userId = getUserId();
-    if (!userId) return;
-
-    // Bare Fists: clicking "Equipar" on them = unequip current weapon
-    if (weaponId === "fist") {
-      if (isEquipped) return; // can't unequip fists when already selected
-      await callUnequip(userId);
-      return;
-    }
-
-    if (isEquipped) {
-      await callUnequip(userId);
-    } else {
-      await callEquip(userId, weaponId);
-    }
-  };
-
-  const callEquip = async (userId: string, weaponId: string) => {
-    try {
-      setActionLoadingId(weaponId);
+  // 2. Equip Mutation
+  const equipMutation = useMutation({
+    mutationFn: async (weaponId: string) => {
       const res = await fetch("http://localhost:3005/inventory/equip", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId, weaponId }),
       });
       if (!res.ok) throw new Error(await res.text());
-      await fetchInventory();
-    } catch (err) {
-      console.error("Equip failed:", err);
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["inventory"] });
+    },
+  });
 
-  const callUnequip = async (userId: string) => {
-    try {
-      setActionLoadingId("unequip");
+  // 3. Unequip Mutation
+  const unequipMutation = useMutation({
+    mutationFn: async () => {
       const res = await fetch("http://localhost:3005/inventory/unequip", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId }),
       });
       if (!res.ok) throw new Error(await res.text());
-      await fetchInventory();
-    } catch (err) {
-      console.error("Unequip failed:", err);
-    } finally {
-      setActionLoadingId(null);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["inventory"] });
+    },
+  });
+
+  const handleAction = async (weaponId: string, isEquipped: boolean) => {
+    if (!userId) return;
+
+    if (weaponId === "fist") {
+      if (isEquipped) return;
+      unequipMutation.mutate();
+      return;
+    }
+
+    if (isEquipped) {
+      unequipMutation.mutate();
+    } else {
+      equipMutation.mutate(weaponId);
     }
   };
+
+  const isActionLoading = equipMutation.isPending || unequipMutation.isPending;
 
   return (
     <div className="w-full bg-neutral-900/40 p-6 rounded-xl border border-white/5 backdrop-blur-sm">
@@ -145,7 +118,7 @@ export function GridInventory() {
               key={weapon.id}
               weapon={weapon}
               onAction={handleAction}
-              isLoading={actionLoadingId !== null}
+              isLoading={isActionLoading}
             />
           ))}
           {Array.from({
