@@ -12,6 +12,12 @@ export type Weapon = {
   name: string;
   image: string;
   rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
+  isEquipped?: boolean;
+  stats?: {
+    damage: number;
+    accuracy: number;
+    critChance: number;
+  };
 };
 
 const rarityColors = {
@@ -22,7 +28,15 @@ const rarityColors = {
   legendary: "border-yellow-500 shadow-yellow-500/20",
 };
 
-export function InventoryItem({ weapon }: { weapon: Weapon }) {
+export function InventoryItem({
+  weapon,
+  onAction,
+  isLoading,
+}: {
+  weapon: Weapon;
+  onAction?: (weaponId: string, isEquipped: boolean) => void;
+  isLoading?: boolean;
+}) {
   const glowColor =
     weapon.rarity === "legendary"
       ? "from-yellow-500"
@@ -59,6 +73,13 @@ export function InventoryItem({ weapon }: { weapon: Weapon }) {
           <div
             className={`absolute inset-0 opacity-20 group-hover:opacity-40 transition-opacity bg-gradient-to-tr ${glowColor} to-transparent`}
           />
+
+          {/* Equipped Badge */}
+          {weapon.isEquipped && (
+            <div className="absolute top-1 right-1 z-30 bg-primary text-primary-foreground text-[8px] font-black uppercase tracking-tighter px-1.5 py-0.5 rounded shadow-lg">
+              ✓
+            </div>
+          )}
 
           <img
             src={weapon.image}
@@ -106,26 +127,45 @@ export function InventoryItem({ weapon }: { weapon: Weapon }) {
               <span className="text-muted-foreground font-bold uppercase tracking-wider text-xs">
                 Damage
               </span>
-              <span className="font-mono text-primary font-bold">150 DMG</span>
+              <span className="font-mono text-primary font-bold">
+                {weapon.stats?.damage || 10} DMG
+              </span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground font-bold uppercase tracking-wider text-xs">
-                Type
+                Accuracy
               </span>
-              <span className="font-mono text-white font-bold">Melee</span>
+              <span className="font-mono text-white font-bold">
+                {weapon.stats?.accuracy || 90}%
+              </span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground font-bold uppercase tracking-wider text-xs">
-                Durability
+                Crit Chance
               </span>
-              <span className="font-mono text-white font-bold">100 / 100</span>
+              <span className="font-mono text-white font-bold">
+                {weapon.stats?.critChance || 33}%
+              </span>
             </div>
           </div>
         </div>
 
         <div className="flex justify-end gap-3 mt-2">
-          <button className="h-12 px-6 flex-1 rounded-md font-black uppercase tracking-widest bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_15px_rgba(var(--primary),0.4)] transition-all hover:scale-[1.02] active:scale-[0.98]">
-            Equip Weapon
+          <button
+            disabled={isLoading}
+            onClick={() => onAction?.(weapon.id, !!weapon.isEquipped)}
+            className={`h-12 px-6 flex-1 rounded-md font-black uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed
+              ${
+                weapon.isEquipped
+                  ? "bg-neutral-800 text-white hover:bg-red-900/60 border border-white/10"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_15px_rgba(var(--primary),0.4)]"
+              }`}
+          >
+            {isLoading
+              ? "Procesando..."
+              : weapon.isEquipped
+                ? "Desequipar"
+                : "Equipar"}
           </button>
         </div>
       </DialogContent>

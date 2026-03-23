@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { Crosshair, Trophy } from "lucide-react";
 import { GridInventory } from "@/components/inventory/GridInventory";
+import { EquippedWeaponCard } from "@/components/inventory/EquippedWeaponCard";
 import dynamic from "next/dynamic";
 
 const AvatarViewer = dynamic(() => import("@/components/3d/AvatarViewer"), {
@@ -62,6 +63,9 @@ export default function HomePage() {
                 )}
               </div>
             )}
+
+            {/* Equipped Weapon */}
+            <EquippedWeaponCard />
 
             <div className="space-y-3 w-full text-left bg-neutral-950/50 p-4 rounded-lg border border-white/5">
               <div>

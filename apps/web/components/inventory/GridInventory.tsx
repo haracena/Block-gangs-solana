@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { InventoryItem, type Weapon } from "./InventoryItem";
 import { Loader2 } from "lucide-react";
 
@@ -27,37 +27,100 @@ export function GridInventory() {
   const TOTAL_SLOTS = 12;
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+
+  const getUserId = () => {
+    const token = localStorage.getItem("blockGangsToken") ?? "";
+    return getUserIdFromToken(token);
+  };
+
+  const fetchInventory = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const userId = getUserId();
+      if (!userId) {
+        setWeapons([{ ...DEFAULT_FISTS, isEquipped: true }]);
+        return;
+      }
+
+      const response = await fetch(
+        `http://localhost:3005/inventory?userId=${userId}`,
+      );
+      if (!response.ok) throw new Error("Failed to fetch inventory");
+
+      const data: Weapon[] = await response.json();
+
+      // Bare Fists is equipped only when no real weapon is equipped
+      const anyEquipped = data.some((w) => w.isEquipped);
+      const inventory: Weapon[] = [
+        { ...DEFAULT_FISTS, isEquipped: !anyEquipped },
+        ...data,
+      ];
+
+      setWeapons(inventory);
+    } catch (error) {
+      console.error("Error fetching inventory:", error);
+      setWeapons([{ ...DEFAULT_FISTS, isEquipped: true }]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    async function fetchInventory() {
-      try {
-        setIsLoading(true);
-        const token = localStorage.getItem("token") || "";
-        const userId = getUserIdFromToken(token) || 'd03e361f-b0e6-4819-bfa9-9c1624585f96'; 
+    fetchInventory();
+  }, [fetchInventory]);
 
-        const response = await fetch(
-          `http://localhost:3005/inventory?userId=${userId}`,
-        );
-        if (!response.ok) throw new Error("Failed to fetch inventory");
+  const handleAction = async (weaponId: string, isEquipped: boolean) => {
+    const userId = getUserId();
+    if (!userId) return;
 
-        const data: Weapon[] = await response.json();
-
-        // Ensure Bare Fists is always available if not in the list
-        const inventory = data.some((w) => w.id === "fist")
-          ? data
-          : [DEFAULT_FISTS, ...data];
-
-        setWeapons(inventory);
-      } catch (error) {
-        console.error("Error fetching inventory:", error);
-        setWeapons([DEFAULT_FISTS]);
-      } finally {
-        setIsLoading(false);
-      }
+    // Bare Fists: clicking "Equipar" on them = unequip current weapon
+    if (weaponId === "fist") {
+      if (isEquipped) return; // can't unequip fists when already selected
+      await callUnequip(userId);
+      return;
     }
 
-    fetchInventory();
-  }, []);
+    if (isEquipped) {
+      await callUnequip(userId);
+    } else {
+      await callEquip(userId, weaponId);
+    }
+  };
+
+  const callEquip = async (userId: string, weaponId: string) => {
+    try {
+      setActionLoadingId(weaponId);
+      const res = await fetch("http://localhost:3005/inventory/equip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, weaponId }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      await fetchInventory();
+    } catch (err) {
+      console.error("Equip failed:", err);
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const callUnequip = async (userId: string) => {
+    try {
+      setActionLoadingId("unequip");
+      const res = await fetch("http://localhost:3005/inventory/unequip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      await fetchInventory();
+    } catch (err) {
+      console.error("Unequip failed:", err);
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
   return (
     <div className="w-full bg-neutral-900/40 p-6 rounded-xl border border-white/5 backdrop-blur-sm">
@@ -78,7 +141,12 @@ export function GridInventory() {
       ) : (
         <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 gap-3">
           {weapons.map((weapon) => (
-            <InventoryItem key={weapon.id} weapon={weapon} />
+            <InventoryItem
+              key={weapon.id}
+              weapon={weapon}
+              onAction={handleAction}
+              isLoading={actionLoadingId !== null}
+            />
           ))}
           {Array.from({
             length: Math.max(0, TOTAL_SLOTS - weapons.length),
