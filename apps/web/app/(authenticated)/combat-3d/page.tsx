@@ -329,8 +329,8 @@ function Combat3DPageInner() {
   }
 
   // Derive whether each player has a real weapon (not fists)
-  const p1HasWeapon = !!combatData?.players?.player1?.weapon && combatData?.players?.player1?.weapon?.id !== "fist";
-  const p2HasWeapon = !!combatData?.players?.player2?.weapon && combatData?.players?.player2?.weapon?.id !== "fist";
+  const p1HasWeapon = !!combatData?.players?.player1?.weapon && combatData?.players?.player1?.weapon?.id !== "fists" && combatData?.players?.player1?.weapon?.id !== "fist";
+  const p2HasWeapon = !!combatData?.players?.player2?.weapon && combatData?.players?.player2?.weapon?.id !== "fists" && combatData?.players?.player2?.weapon?.id !== "fist";
 
   // Derive bar color based on remaining HP percentage
   const hpBarColor = (hp: number, max: number, dir: "ltr" | "rtl") => {
@@ -691,16 +691,10 @@ function Combat3DPageInner() {
             // Resolve specific weapon model from the expanded WEAPONS list
             ...(p1HasWeapon && (() => {
               const weapon = combatData?.players?.player1?.weapon;
-              const templateId = weapon?.templateId;
-              
-              // Find matching model by template ID
-              const wModel = WEAPONS.find(w => w.id === templateId);
-              
-              // Debug mapping
-              console.log(`[P1 Weapon Debug] ID: ${weapon?.id}, Template: ${templateId}, Found Model: ${wModel?.name || "None"}`);
-              
-              // Fallback to Wooden Bat (WEAPONS[0]) if no match
-              const finalModel = wModel || WEAPONS[0];
+              const templateId = weapon?.templateId || weapon?.id;
+              const wModel = WEAPONS.find((w) => w.id === templateId);
+
+              const finalModel = wModel;
               
               if (!finalModel) return {}; 
               return {
@@ -719,13 +713,11 @@ function Combat3DPageInner() {
             onAnimationEnd: () => revertToIdle(2),
             ...(p2HasWeapon && (() => {
               const weapon = combatData?.players?.player2?.weapon;
-              const templateId = weapon?.templateId;
-              const wModel = WEAPONS.find(w => w.id === templateId);
+              const templateId = weapon?.templateId || weapon?.id;
+              const wModel = WEAPONS.find((w) => w.id === templateId);
 
-              // Debug mapping
-              console.log(`[P2 Weapon Debug] ID: ${weapon?.id}, Template: ${templateId}, Found Model: ${wModel?.name || "None"}`);
-
-              const finalModel = wModel || WEAPONS[0];
+              // If it's a known non-weapon or not found, don't show generic bat if id is 'fists'
+              const finalModel = wModel;
               
               if (!finalModel) return {};
               return {

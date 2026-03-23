@@ -17,19 +17,19 @@ interface Combatant {
   activeSkin?: { image: string; name: string } | null; // Add activeSkin object for frontend logic
   hp: number;
   maxHp?: number;
-    weaponData: {
-      id: string;
-      templateId?: string;
-      name: string;
-      image: string;
-      rarity: string;
-      stats: {
-        damage: number;
-        accuracy: number;
-        critChance: number;
-        breakChance: number;
-      };
+  weaponData: {
+    id: string;
+    templateId?: string;
+    name: string;
+    image: string;
+    rarity: string;
+    stats: {
+      damage: number;
+      accuracy: number;
+      critChance: number;
+      breakChance: number;
     };
+  };
   equippedWeaponId: number | null;
   alias: string;
   respect: number;
@@ -58,21 +58,21 @@ export class CombatService {
 
   // Hackathon PvE Bots definition — HP must match frontend MOCK_MISSIONS in missions/page.tsx
   private readonly MOCK_MISSIONS: Record<string, any> = {
-    'm1': {
+    m1: {
       name: 'Tony',
       hp: 80,
       level: 1,
-      weaponId: 'fist',
+      weaponId: 'fists',
       avatar: 'italian-common',
     },
-    'm2': {
+    m2: {
       name: 'Hector',
       hp: 90,
       level: 2,
-      weaponId: 'fist',
+      weaponId: 'fists',
       avatar: 'chicano-common',
     },
-    'm3': {
+    m3: {
       name: 'Punk',
       hp: 100,
       level: 3,
@@ -158,15 +158,19 @@ export class CombatService {
     }
 
     // Mock Target weapon using a full template if available
-    const targetWeaponTemplate = await (this.prisma as any).weaponTemplate.findUnique({
+    const targetWeaponTemplate = await (
+      this.prisma as any
+    ).weaponTemplate.findUnique({
       where: { id: mission.weaponId },
     });
 
     // Mock an "equippedWeapon" object for the bot
-    const targetWeaponMock = targetWeaponTemplate ? {
-      ...targetWeaponTemplate,
-      templateId: targetWeaponTemplate.id,
-    } : undefined;
+    const targetWeaponMock = targetWeaponTemplate
+      ? {
+          ...targetWeaponTemplate,
+          templateId: targetWeaponTemplate.id,
+        }
+      : undefined;
 
     const targetUserMock = {
       id: `bot-${missionId}`,
@@ -179,7 +183,7 @@ export class CombatService {
 
     const p1 = this.prepareCombatant(initiator, 'player1');
     const p2 = this.prepareCombatant(targetUserMock, 'player2');
-    
+
     // Override HP based on mission definition, since prepareCombatant automatically calculates it by level
     p2.hp = mission.hp;
     p2.maxHp = mission.hp;
@@ -202,7 +206,7 @@ export class CombatService {
     const templates = await (this.prisma as any).weaponTemplate.findMany();
     // Exclude 'fists' from possible rewards
     const rewardTemplates = templates.filter((t: any) => t.id !== 'fists');
-    
+
     if (rewardTemplates.length === 0) return null;
 
     const randomTemplate =
@@ -236,7 +240,9 @@ export class CombatService {
 
       if (!response.ok) {
         const errorText = await response.text();
-        this.logger.error(`GameShift Minting Error (${response.status}): ${errorText}`);
+        this.logger.error(
+          `GameShift Minting Error (${response.status}): ${errorText}`,
+        );
         return null;
       }
 
@@ -273,7 +279,6 @@ export class CombatService {
     // Aftermath
     const winner = p1.hp > 0 ? p1 : p2;
     const isInitiatorWinner = winner.id === p1.id;
-
 
     // Dynamic Respect Calculation
     let respectChangeP1 = 10; // Base Gain
@@ -378,9 +383,7 @@ export class CombatService {
     try {
       const apiKey = process.env.GAMESHIFT_API_KEY;
       if (!apiKey) {
-        this.logger.warn(
-          'GAMESHIFT_API_KEY not set. Skipping real validation for MVP.',
-        );
+        this.logger.warn('GAMESHIFT_API_KEY not set');
         return true;
       }
 
@@ -475,7 +478,7 @@ export class CombatService {
     if (equippedWeapon) {
       // DEBUG: Log the raw object from Prisma
       this.logger.log(`[Combat Raw Weapon] ${JSON.stringify(equippedWeapon)}`);
-      
+
       const stats = (equippedWeapon.stats as any) || {};
 
       weaponData = {
@@ -491,8 +494,10 @@ export class CombatService {
           breakChance: stats.breakChance || defaultStats.breakChance,
         },
       };
-      
-      this.logger.log(`[Combat Prepare] User ${user.username} weapon: ${weaponData.name}, templateId: ${weaponData.templateId}`);
+
+      this.logger.log(
+        `[Combat Prepare] User ${user.username} weapon: ${weaponData.name}, templateId: ${weaponData.templateId}`,
+      );
     }
 
     const level = user.level || 1;
@@ -550,8 +555,10 @@ export class CombatService {
       hp: p.hp,
       weapon: p.weaponData,
     };
-    
-    this.logger.log(`[Combat Map] Player ${p.username} weapon templateId: ${result.weapon?.templateId}`);
+
+    this.logger.log(
+      `[Combat Map] Player ${p.username} weapon templateId: ${result.weapon?.templateId}`,
+    );
     return result;
   }
 

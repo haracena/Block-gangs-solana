@@ -76,7 +76,7 @@ function WeaponInHand({
   // Find the bone once
   useEffect(() => {
     character.traverse((obj) => {
-      if (obj.name === "mixamorigRightHand") handBoneRef.current = obj;
+      if (obj.name.toLowerCase().endsWith("righthand")) handBoneRef.current = obj;
     });
     if (!handBoneRef.current) {
       console.warn("[WeaponInHand] mixamorigRightHand bone not found");

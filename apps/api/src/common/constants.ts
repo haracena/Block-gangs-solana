@@ -2,7 +2,7 @@ import { Rarity } from '@prisma/client';
 
 export const GAME_CONSTANTS = {
   DEFAULT_WEAPON: {
-    id: 'fist',
+    id: 'fists',
     name: 'Fist',
     rarity: Rarity.Common,
     image: 'assets/images/weapons/melee/fists.webp',
