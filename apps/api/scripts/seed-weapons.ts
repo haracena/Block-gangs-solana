@@ -7,7 +7,7 @@ const MELEE_WEAPONS = [
     id: 'baseball-bat-metal',
     name: 'Metal Baseball Bat',
     image: 'assets/images/weapons/melee/baseball-bat-metal.webp',
-    rarity: Rarity.Epic,
+    rarity: Rarity.Rare,
     stats: { damage: 35, accuracy: 80, critChance: 15, breakChance: 4 },
   },
   {
@@ -21,7 +21,7 @@ const MELEE_WEAPONS = [
     id: 'barbed-wire-bat',
     name: 'Barbed Wire Baseball Bat',
     image: 'assets/images/weapons/melee/baseball-bat-barbed-wire.webp',
-    rarity: Rarity.Rare,
+    rarity: Rarity.Epic,
     stats: { damage: 32, accuracy: 75, critChance: 15, breakChance: 15 },
   },
 ];

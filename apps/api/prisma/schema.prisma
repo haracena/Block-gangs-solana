@@ -1,10 +1,34 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
-generator client {
-  provider = "prisma-client-js"
+model Weapon {
+  id         String @id
+  name       String
+  image      String
+  rarity     Rarity
+  stats      Json
+  equippedBy User[] @relation("EquippedWeapon")
+}
+
+model User {
+  id               String   @id @default(uuid())
+  email            String   @unique
+  referenceId      String?  @unique
+  wallet           String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  password         String
+  avatar           String?
+  gender           String?
+  username         String?  @unique
+  equippedWeaponId String?
+  equippedWeapon   Weapon?  @relation("EquippedWeapon", fields: [equippedWeaponId], references: [id])
 }
 
 enum Rarity {
@@ -13,31 +37,4 @@ enum Rarity {
   Rare
   Epic
   Legendary
-}
-
-model Weapon {
-  id     String @id
-  name   String
-  image  String
-  rarity Rarity
-  stats  Json
-
-  equippedBy User[] @relation("EquippedWeapon")
-}
-
-model User {
-  id               String   @id @default(uuid())
-  email            String   @unique
-  password         String
-  referenceId      String?  @unique // GameShift reference ID
-  username         String?  @unique
-  avatar           String?
-  gender           String?
-  wallet           String?  // GameShift wallet address
-
-  equippedWeaponId String?
-  equippedWeapon   Weapon?  @relation("EquippedWeapon", fields: [equippedWeaponId], references: [id])
-
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
 }

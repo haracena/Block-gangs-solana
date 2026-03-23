@@ -183,10 +183,63 @@ export class CombatService {
 
     const result = this.runCombatSimulation(p1, p2);
 
+    let reward: any = null;
+    if (result.isInitiatorWinner) {
+      reward = await this.grantRandomNFT(initiator);
+    }
+
     return {
       missionId,
       ...result,
+      reward,
     };
+  }
+
+  private async grantRandomNFT(user: any) {
+    const templates = GAME_CONSTANTS.NFT_TEMPLATES;
+    const randomTemplate =
+      templates[Math.floor(Math.random() * templates.length)];
+
+    const apiKey = process.env.GAMESHIFT_API_KEY;
+    if (!apiKey) {
+      this.logger.warn('GAMESHIFT_API_KEY not set. Skipping real minting.');
+      return randomTemplate;
+    }
+    try {
+      this.logger.log(
+        `Minting NFT ${randomTemplate.name} for user ${user.id} (${user.wallet})`,
+      );
+
+      // Verified GameShift Minting API call (Asset from Template)
+      const response = await fetch(
+        `https://api.gameshift.dev/asset-templates/${randomTemplate.id}/assets`,
+        {
+          method: 'POST',
+          headers: {
+            'x-api-key': apiKey,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            destinationUserReferenceId: user.referenceId,
+          }),
+        },
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        this.logger.error(`GameShift Minting Error (${response.status}): ${errorText}`);
+        return null;
+      }
+
+      const mintResult = await response.json();
+      this.logger.log(`NFT minted successfully: ${JSON.stringify(mintResult)}`);
+
+      return randomTemplate;
+    } catch (error) {
+      this.logger.error('Error minting NFT:', error);
+      return null;
+    }
   }
 
   // --- Public Simulation Method (Used by Missions) ---

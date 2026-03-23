@@ -18,7 +18,7 @@ export class CombatController {
     if (!targetId) {
       throw new BadRequestException('Valid Target ID is required');
     }
-    const safeUserId = userId || 'demo-user-1';
+    const safeUserId = userId || 'd03e361f-b0e6-4819-bfa9-9c1624585f96';
     return this.combatService.simulateCombat(safeUserId, targetId);
   }
 
@@ -27,7 +27,7 @@ export class CombatController {
     if (!weaponId) {
       throw new BadRequestException('Weapon ID is required');
     }
-    const safeUserId = userId || 'demo-user-1';
+    const safeUserId = userId || 'd03e361f-b0e6-4819-bfa9-9c1624585f96';
     return this.combatService.equipWeapon(safeUserId, weaponId);
   }
 
@@ -36,7 +36,7 @@ export class CombatController {
     if (!missionId) {
       throw new BadRequestException('Mission ID is required');
     }
-    const safeUserId = userId || 'demo-user-1';
+    const safeUserId = userId || 'd03e361f-b0e6-4819-bfa9-9c1624585f96';
     return this.combatService.simulateMissionCombat(safeUserId, missionId);
   }
 
@@ -46,7 +46,7 @@ export class CombatController {
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 10,
   ) {
-    const safeUserId = userId || 'demo-user-1';
+    const safeUserId = userId || 'd03e361f-b0e6-4819-bfa9-9c1624585f96';
     return this.combatService.getHistory(safeUserId, Number(page), Number(limit));
   }
 }

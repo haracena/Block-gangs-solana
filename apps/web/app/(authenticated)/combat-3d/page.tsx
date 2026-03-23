@@ -191,6 +191,12 @@ function Combat3DPageInner() {
   const [combatResult, setCombatResult] = useState<null | {
     winnerUsername: string;
     isPlayer1Winner: boolean;
+    reward?: {
+      id: string;
+      name: string;
+      image: string;
+      rarity: string;
+    } | null;
   }>(null);
 
   const [p1MaxHp, setP1MaxHp] = useState(100);
@@ -237,8 +243,15 @@ function Combat3DPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Guard for React 18 Strict Mode in development (prevents double init)
+  const hasInitializedRef = useRef<string | null>(null);
+
   useEffect(() => {
-    async function initCombat() {
+    const initCombat = async () => {
+      const currentId = missionId || targetId;
+      if (hasInitializedRef.current === currentId) return;
+      hasInitializedRef.current = currentId;
+
       try {
         setIsFetchingData(true);
         let endpoint = "";
@@ -304,11 +317,9 @@ function Combat3DPageInner() {
   // Auto-start the fight in mission mode once data is fetched
   useEffect(() => {
     if (missionId && combatData && !isSimulating) {
-      // Give Three.js ~2 s to load the GLB models before kicking off
-      const timer = setTimeout(() => {
-        setIsCinematic(true);
-      }, 2000);
-      return () => clearTimeout(timer);
+      // Start cinematic intro immediately once data is ready
+      // Suspense handles the model loading state
+      setIsCinematic(true);
     }
     // Only run once when data first arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -476,6 +487,7 @@ function Combat3DPageInner() {
       setCombatResult({
         winnerUsername: combatData.result.winnerUsername,
         isPlayer1Winner: combatData.result.isPlayer1Winner,
+        reward: combatData.reward,
       });
     }
   };
@@ -484,7 +496,12 @@ function Combat3DPageInner() {
   simulateMatchRef.current = simulateMatch;
 
   return (
-    <main className="relative flex h-[calc(100dvh-64px)] flex-col overflow-hidden bg-neutral-950 pt-16 text-white">
+    <main className="flex h-[calc(100dvh-64px)] flex-col overflow-hidden bg-neutral-950 pt-16 text-white relative">
+      <img
+        src="/assets/images/backgrounds/street-bg.webp"
+        alt=""
+        className="absolute top-0 left-0 z-0 object-cover h-full object-bottom w-full opacity-50"
+      />
       {/* ── Dark gradient bg ────────────────────────── */}
       <div className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,_rgba(220,38,38,0.15)_0%,_rgba(0,0,0,0)_70%)]" />
 
@@ -886,19 +903,65 @@ function Combat3DPageInner() {
                   />
                   <div className="absolute inset-0 rounded-full shadow-inner" />
                 </div>
-                <h3 className="text-xl font-bold text-white">{combatResult.winnerUsername}</h3>
-                <p className="text-sm font-medium text-red-500 uppercase tracking-widest mt-1">Winner</p>
+                <h3 className="text-xl font-bold text-white">
+                  {combatResult.winnerUsername}
+                </h3>
+                <p className="text-sm font-medium text-red-500 uppercase tracking-widest mt-1">
+                  Winner
+                </p>
               </div>
 
               {/* Knocked out chip */}
-              <div className="mb-6 flex flex-col items-center justify-center rounded-lg border border-neutral-800 bg-neutral-900/50 p-3 text-center">
-                <span className="text-[10px] font-bold uppercase text-neutral-500 tracking-wider">Knocked Out</span>
-                <span className="mt-0.5 text-sm font-bold text-white/60">
-                  {combatResult.isPlayer1Winner
-                    ? combatData.players.player2.username
-                    : combatData.players.player1.username}
-                </span>
-              </div>
+              {!combatResult.reward && (
+                <div className="mb-6 flex flex-col items-center justify-center rounded-lg border border-neutral-800 bg-neutral-900/50 p-3 text-center">
+                  <span className="text-[10px] font-bold uppercase text-neutral-500 tracking-wider">
+                    Knocked Out
+                  </span>
+                  <span className="mt-0.5 text-sm font-bold text-white/60">
+                    {combatResult.isPlayer1Winner
+                      ? combatData.players.player2.username
+                      : combatData.players.player1.username}
+                  </span>
+                </div>
+              )}
+
+              {/* Reward Section */}
+              {combatResult.reward && (
+                <div className="mb-6 animate-in fade-in zoom-in duration-500 delay-300 fill-mode-both">
+                  <div className="flex flex-col items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-center shadow-[0_0_20px_rgba(245,158,11,0.1)]">
+                    <span className="mb-2 text-[10px] font-black uppercase tracking-[0.2em] text-amber-500">
+                      Combat Reward Unlocked
+                    </span>
+                    <div className="relative mb-3 flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border border-amber-500/20 bg-black/40 shadow-inner">
+                      <img
+                        src={combatResult.reward.image}
+                        alt={combatResult.reward.name}
+                        className="h-full w-full object-contain p-2"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 h-1 bg-amber-500/50" />
+                    </div>
+                    <h4 className="text-lg font-black uppercase tracking-tight text-white">
+                      {combatResult.reward.name}
+                    </h4>
+                    <span
+                      className={cn(
+                        "mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                        combatResult.reward.rarity === "Legendary"
+                          ? "bg-orange-500 text-white"
+                          : combatResult.reward.rarity === "Epic"
+                            ? "bg-purple-500 text-white"
+                            : combatResult.reward.rarity === "Rare"
+                              ? "bg-blue-500 text-white"
+                              : combatResult.reward.rarity === "Uncommon"
+                                ? "bg-green-500 text-white"
+                                : "bg-neutral-500 text-white",
+                      )}
+                    >
+                      {combatResult.reward.rarity}
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {/* Actions */}
               <div className="flex gap-3">
