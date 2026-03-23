@@ -35,6 +35,10 @@ export interface ModelViewerProps {
   autoRotate?: boolean;
   scale?: number;
   className?: string;
+  weaponUrl?: string;
+  gripPosition?: [number, number, number];
+  gripRotation?: [number, number, number];
+  gripScale?: number;
 }
 
 export default function ModelViewer({
@@ -45,6 +49,10 @@ export default function ModelViewer({
   autoRotate = true,
   scale = 1.5,
   className = "",
+  weaponUrl,
+  gripPosition,
+  gripRotation,
+  gripScale,
 }: ModelViewerProps) {
   return (
     <div className={`relative w-full ${className}`}>
@@ -68,6 +76,10 @@ export default function ModelViewer({
                 animations={animations}
                 activeAnimation={activeAnimation}
                 scale={scale}
+                weaponUrl={weaponUrl}
+                gripPosition={gripPosition}
+                gripRotation={gripRotation}
+                gripScale={gripScale}
               />
             </AutoRotate>
           ) : (
@@ -76,6 +88,10 @@ export default function ModelViewer({
               animations={animations}
               activeAnimation={activeAnimation}
               scale={scale}
+              weaponUrl={weaponUrl}
+              gripPosition={gripPosition}
+              gripRotation={gripRotation}
+              gripScale={gripScale}
             />
           )}
         </Suspense>
@@ -87,7 +103,7 @@ export default function ModelViewer({
             enableRotate={allowOrbit}
             minPolarAngle={Math.PI / 3} // Allow some upward tilt
             maxPolarAngle={Math.PI / 1.5} // Allow some downward tilt
-            target={[0, 0, 0]} // Look at the chest/navel area
+            target={[0, 0.8, 0]} // Always face the center between the fighters at chest level
           />
         )}
       </Canvas>

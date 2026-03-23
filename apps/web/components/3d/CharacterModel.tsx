@@ -271,8 +271,7 @@ export default function CharacterModel({
       mixer.removeEventListener("finished", handleFinished);
       // We no longer manually fadeOut here because crossFadeFrom handles the seamless transition!
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actions, mixer, activeAnimation, allAnimations]);
+  }, [actions, mixer, activeAnimation, allAnimations, animations]);
 
   // Apply base Y rotation offset and position props from the parent Scene
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, RotateCcw, ZoomIn, ZoomOut, Info } from "lucide-react";
@@ -12,22 +12,64 @@ const ModelViewer = dynamic(() => import("@/components/3d/ModelViewer"), {
   ssr: false,
 });
 
-import { MODELS } from "@/lib/models";
+import { MODELS, WEAPONS } from "@/lib/models";
 
 export default function ModelViewerPage() {
-  const [activeModelId, setActiveModelId] = useState(MODELS[0].id);
+  const [activeModelId, setActiveModelId] = useState(MODELS[0]?.id || "");
+  const [activeWeaponId, setActiveWeaponId] = useState<string | null>(null);
   const [showInfo, setShowInfo] = useState(false);
 
   const active = MODELS.find((m) => m.id === activeModelId) ?? MODELS[0];
+  const activeWeapon = WEAPONS.find((w) => w.id === activeWeaponId);
 
   const [activeAnimUrl, setActiveAnimUrl] = useState<string | undefined>(
-    active.animations?.[0]?.url
+    active?.animations?.[0]?.url
   );
   const [isPending, startTransition] = useTransition();
-  
+
   const [activeAnimName, setActiveAnimName] = useState<string | undefined>(
-    active.animations?.[0]?.name
+    active?.animations?.[0]?.name
   );
+
+  // Debug state for real-time weapon adjustments
+  const [debugPos, setDebugPos] = useState<[number, number, number]>([0, 0, 0]);
+  const [debugRot, setDebugRot] = useState<[number, number, number]>([0, 0, 0]);
+  const [showDebug, setShowDebug] = useState(false);
+
+  // Sync debug state when weapon changes
+  useEffect(() => {
+    if (activeWeapon) {
+      setDebugPos(activeWeapon.gripPosition || [0, 0, 0]);
+      setDebugRot(activeWeapon.gripRotation || [0, 0, 0]);
+    }
+  }, [activeWeaponId]);
+
+  // Reset animation when model changes
+  useEffect(() => {
+    if (active?.animations?.[0]) {
+      setActiveAnimUrl(active.animations[0].url);
+      setActiveAnimName(active.animations[0].name);
+    } else {
+      setActiveAnimUrl(undefined);
+      setActiveAnimName(undefined);
+    }
+  }, [active?.id, active?.animations]);
+
+  const updatePos = (index: number, val: number) => {
+    setDebugPos((prev) => {
+      const next = [...prev] as [number, number, number];
+      next[index] = val;
+      return next;
+    });
+  };
+
+  const updateRot = (index: number, val: number) => {
+    setDebugRot((prev) => {
+      const next = [...prev] as [number, number, number];
+      next[index] = val;
+      return next;
+    });
+  };
 
   return (
     <main className="relative flex h-[calc(100dvh-64px)] flex-col overflow-hidden bg-neutral-950 pt-16 text-white">
@@ -48,7 +90,7 @@ export default function ModelViewerPage() {
             3D Preview
           </p>
           <h1 className="text-xl leading-none font-black text-white uppercase italic drop-shadow">
-            {active.name}
+            {active?.name || "Unknown"}
           </h1>
         </div>
 
@@ -61,7 +103,7 @@ export default function ModelViewerPage() {
       </div>
 
       {/* ── Info tooltip ────────────────────────────── */}
-      {showInfo && (
+      {showInfo && active && (
         <div className="relative z-20 mx-4 rounded-xl border border-neutral-800 bg-neutral-900/90 px-4 py-3 text-sm text-neutral-300 backdrop-blur-md">
           <p className="font-semibold text-white">{active.name}</p>
           <p className="text-neutral-400">{active.description}</p>
@@ -73,14 +115,21 @@ export default function ModelViewerPage() {
 
       {/* ── 3D Canvas ───────────────────────────────── */}
       <div className="relative z-10 flex-1 flex flex-col items-center">
-        <ModelViewer
-          modelUrl={active.url}
-          animations={active.animations}
-          activeAnimation={activeAnimName}
-          allowOrbit
-          autoRotate={!activeAnimUrl} // auto rotate only if no animation is active
-          className="h-full w-full"
-        />
+        {active && (
+          <ModelViewer
+            modelUrl={active.url}
+            animations={active.animations}
+            activeAnimation={activeAnimName}
+            allowOrbit
+            autoRotate={!activeAnimUrl} // auto rotate only if no animation is active
+            scale={1.5}
+            className="h-full w-full"
+            weaponUrl={activeWeapon?.url}
+            gripPosition={activeWeaponId ? debugPos : undefined}
+            gripRotation={activeWeaponId ? debugRot : undefined}
+            gripScale={activeWeapon?.gripScale}
+          />
+        )}
 
         {/* Hint overlay */}
         <div className="pointer-events-none absolute right-0 bottom-4 left-0 flex flex-col items-center gap-2">
@@ -116,23 +165,95 @@ export default function ModelViewerPage() {
         </div>
       )}
 
-      {/* ── Model selector ──────────────────────────── */}
-      {MODELS.length > 1 && (
-        <div className="relative z-20 flex gap-2 overflow-x-auto border-t border-neutral-800 bg-neutral-950/80 px-4 py-3 backdrop-blur-md">
-          {MODELS.map((model) => (
-            <button
-              key={model.id}
-              onClick={() => setActiveModelId(model.id)}
-              className={cn(
-                "shrink-0 rounded-xl border px-4 py-2 text-xs font-bold tracking-wider uppercase transition-all",
-                activeModelId === model.id
-                  ? "border-red-600 bg-red-600/20 text-red-400"
-                  : "border-neutral-800 bg-neutral-900/50 text-neutral-400 hover:border-neutral-600"
-              )}
-            >
-              {model.name}
-            </button>
-          ))}
+      {/* ── Weapon selector (Arsenal) ────────────────────────── */}
+      <div className="relative z-20 flex gap-2 overflow-x-auto border-t border-neutral-800 bg-neutral-950/80 px-4 py-3 backdrop-blur-md hide-scrollbar">
+        <button
+          onClick={() => setActiveWeaponId(null)}
+          className={cn(
+            "rounded-full whitespace-nowrap px-4 py-2 text-sm font-medium transition-all backdrop-blur-sm",
+            activeWeaponId === null
+              ? "bg-red-500/20 text-red-400 border border-red-500/50 shadow-[0_0_10px_rgba(239,68,68,0.2)]"
+              : "bg-white/5 text-white/70 border border-white/10 hover:bg-white/10 hover:text-white"
+          )}
+        >
+          No Weapon
+        </button>
+        {WEAPONS.map((weapon) => (
+          <button
+            key={weapon.id}
+            onClick={() => setActiveWeaponId(weapon.id)}
+            className={cn(
+              "rounded-full whitespace-nowrap px-4 py-2 text-sm font-medium transition-all backdrop-blur-sm",
+              activeWeaponId === weapon.id
+                ? "bg-[#3de1ab]/20 text-[#3de1ab] border border-[#3de1ab]/50 shadow-[0_0_10px_rgba(61,225,171,0.2)]"
+                : "bg-white/5 text-white/70 border border-white/10 hover:bg-white/10 hover:text-white"
+            )}
+          >
+            {weapon.name}
+          </button>
+        ))}
+      </div>
+
+      {/* ── Debug Panel ──────────────────────────── */}
+      <button
+        onClick={() => setShowDebug((v) => !v)}
+        className="fixed bottom-32 right-4 z-50 rounded-full bg-red-600 p-3 shadow-lg hover:bg-red-500"
+      >
+        <RotateCcw className="h-5 w-5 text-white" />
+      </button>
+
+      {showDebug && activeWeaponId && (
+        <div className="fixed top-20 right-4 z-50 w-64 max-h-[70vh] overflow-y-auto rounded-2xl border border-neutral-800 bg-black/90 p-4 text-xs backdrop-blur-xl">
+          <h3 className="mb-4 font-bold text-red-500 uppercase tracking-widest">
+            Grip Adjuster
+          </h3>
+          
+          <div className="space-y-4">
+            <div>
+              <p className="mb-2 text-neutral-400 font-semibold uppercase">Position (X, Y, Z)</p>
+              {[0, 1, 2].map((i) => (
+                <div key={`p-${i}`} className="flex items-center gap-2 mb-2">
+                  <span className="w-4 text-neutral-500 uppercase">{i === 0 ? "X" : i === 1 ? "Y" : "Z"}</span>
+                  <input
+                    type="range"
+                    min="-1"
+                    max="1"
+                    step="0.01"
+                    value={debugPos[i]}
+                    onChange={(e) => updatePos(i, parseFloat(e.target.value))}
+                    className="flex-1 accent-red-600"
+                  />
+                  <span className="w-10 text-right tabular-nums">{debugPos[i].toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <p className="mb-2 text-neutral-400 font-semibold uppercase">Rotation (X, Y, Z)</p>
+              {[0, 1, 2].map((i) => (
+                <div key={`r-${i}`} className="flex items-center gap-2 mb-2">
+                  <span className="w-4 text-neutral-500 uppercase">{i === 0 ? "X" : i === 1 ? "Y" : "Z"}</span>
+                  <input
+                    type="range"
+                    min={-Math.PI}
+                    max={Math.PI}
+                    step="0.05"
+                    value={debugRot[i]}
+                    onChange={(e) => updateRot(i, parseFloat(e.target.value))}
+                    className="flex-1 accent-[#3de1ab]"
+                  />
+                  <span className="w-10 text-right tabular-nums">{debugRot[i].toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 border-t border-neutral-800">
+              <p className="mb-1 text-neutral-500 uppercase">Values for lib/models.ts:</p>
+              <pre className="p-2 bg-neutral-900 rounded text-[10px] text-green-400 overflow-x-auto">
+                {`gripPosition: [${debugPos.map(v => v.toFixed(2)).join(", ")}],\ngripRotation: [${debugRot.map(v => v.toFixed(2)).join(", ")}],`}
+              </pre>
+            </div>
+          </div>
         </div>
       )}
     </main>
