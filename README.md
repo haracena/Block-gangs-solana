@@ -1,159 +1,73 @@
-# Turborepo starter
+# 🏙️ Block Gangs: Combate Urbano NFT
 
-This Turborepo starter is maintained by the Turborepo core team.
+Block Gangs es un RPG de combate urbano táctico construido sobre la blockchain **Solana**, diseñado para ofrecer una experiencia de juego con la propiedad real de activos digitales (NFT) a través de **GameShift** en **Solana**.
 
-## Using this example
+## 🎯 Nuestra Visión: Elevando el Gaming en Web3
 
-Run the following command:
+Block Gangs nace con la misión de eliminar las barreras de entrada del mundo cripto para los jugadores tradicionales, ofreciendo una jugabilidad inmersiva donde la tecnología blockchain trabaja de forma invisible pero poderosa en el fondo.
 
-```sh
-npx create-turbo@latest
-```
+### 💎 ¿Por qué elegimos GameShift?
 
-## What's inside?
+La elección técnica se basa en tres pilares:
 
-This Turborepo includes the following packages/apps:
+1.  **Onboarding Invisible**: GameShift nos permite abstraer la complejidad de las billeteras (seed phrases), permitiendo que un jugador de Web2 se registre y empiece a jugar en segundos, sin siquiera saber que se trata de un juego web3.
+2.  **Seguridad y Custodia**: Utilizamos una infraestructura custodiada por GameShift, recomendada por Solana Fundation, que garantiza que los activos de los jugadores estén siempre a salvo.
+3.  **Time-to-Market**: Al utilizar las APIs unificadas de GameShift, hemos podido centrarnos en refinar la experiencia 3D y la economía del juego en tiempo récord.
 
-### Apps and Packages
+### ⚡ El Poder de Solana
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+Elegimos Solana por su capacidad para manejar **miles de transacciones por segundo** con costos de red (gas fees) prácticamente inexistentes. Esto es crucial para un juego donde cada equipamiento de arma o transferencia de ítem debe ser instantáneo y económico.
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+---
 
-### Utilities
+## 🚀 Características Clave
 
-This Turborepo has some additional tools already setup for you:
+- **Combate Urbano 3D**: Simulación de batalla inmersiva construida con Three.js y React Three Fiber.
+- **Inventario NFT**: Sincronización en tiempo real con Solana a través de la API de GameShift.
+- **Centro de Transferencias (Transfer Hub)**: Intercambio de armas P2P sin fricciones con verificación de firma on-chain.
+- **Sistema de Rarezas**: Las armas presentan rarezas dinámicas (desde Común hasta Mítica) con efectos visuales y estadísticas únicas.
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+## 🗺️ Hoja de Ruta (Roadmap)
 
-### Build
+### 🗓️ Fase 1: Cimientos (Completado)
 
-To build all apps and packages, run the following command:
+- [x] Motor de combate 3D básico con Three.js.
+- [x] Integración de inventario con NFTs utilizando GameShift en Solana.
+- [x] Transferencia de NFTs entre jugadores.
+- [x] Sistema de equipamiento y estadísticas dinámicas por arma.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+### 🗓️ Fase 2: Pulido Técnico y Contenido
 
-```sh
-cd my-turborepo
-turbo build
-```
+- [ ] **Mejora de Modelos**: Upgrade de assets 3D utilizando **Tripo AI Plus** para una fidelidad visual superior.
+- [ ] **Animaciones Avanzadas**: Mejora en las transiciones y agregado de nuevos sets de movimientos de combate.
+- [ ] **Experiencia Sonora**: Implementación de efectos de sonido (SFX) para impactos, armas y ambiente urbano.
+- [ ] **Expansión de Catálogo**: Creación masiva de nuevos modelos de enemigos, avatares, armas y objetos misceláneos.
 
-Without global `turbo`, use your package manager:
+### 🗓️ Fase 3: Sistemas de Juego y Progresión
 
-```sh
-cd my-turborepo
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
-```
+- [ ] **Sistema de Energía**: Limitación estratégica de sesiones de juego para balancear la economía.
+- [ ] **Sistema de XP y Niveles**: Progresión de personajes y armas con desbloqueo de habilidades.
+- [ ] **Referidos y Viralidad**: Mecánicas de incentivos para el crecimiento orgánico de la base de jugadores.
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+### 🗓️ Fase 4: Ecosistema y Economía
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+- [ ] **Partnership con Radio Urbana**: Integración de banda sonora real y eventos temáticos.
+- [ ] **Lanzamiento de Token**: Creación del token nativo para gobernanza y recompensas on-chain.
+- [ ] **Sistema de Clanes**: Guerras de territorio y mercado de intercambio integrado.
 
-```sh
-turbo build --filter=docs
-```
+---
 
-Without global `turbo`:
+## 🛠️ Stack Tecnológico
 
-```sh
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
+- **Frontend**: [Next.js](https://nextjs.org/) (App Router).
+- **Backend**: [NestJS](https://nestjs.com/), [Prisma ORM](https://www.prisma.io/).
+- **Blockchain**: [Solana](https://solana.com/) / [GameShift API](https://gameshift.dev/).
+- **Database**: PostgreSQL.
 
-### Develop
+---
 
-To develop all apps and packages, run the following command:
+## 🎨 Contenido Visual
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+---
 
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Construido con ❤️ para la Solana LATAM Hackathon | WayLearn.
