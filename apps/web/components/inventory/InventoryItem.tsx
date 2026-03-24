@@ -167,10 +167,10 @@ export function InventoryItem({
               }`}
           >
             {isLoading
-              ? "Procesando..."
+              ? "Processing..."
               : weapon.isEquipped
-                ? "Desequipar"
-                : "Equipar"}
+                ? "Unequip"
+                : "Equip"}
           </button>
 
           {!weapon.isEquipped && (

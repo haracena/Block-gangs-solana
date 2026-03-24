@@ -60,7 +60,7 @@ export class CombatService {
   private readonly MOCK_MISSIONS: Record<string, any> = {
     m1: {
       name: 'Tony',
-      hp: 80,
+      hp: 50,
       level: 1,
       weaponId: 'fists',
       avatar: 'italian-common',

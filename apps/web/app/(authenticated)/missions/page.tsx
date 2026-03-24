@@ -26,7 +26,7 @@ const MOCK_MISSIONS = [
     enemy: {
       name: "Tony",
       level: 1,
-      hp: 80,
+      hp: 50,
       weaponName: "Fist",
       weaponType: "Melee",
       avatar: "italian-common",
