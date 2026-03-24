@@ -1,22 +1,22 @@
 # 🏙️ Block Gangs: Combate Urbano NFT
 
-Block Gangs es un RPG de combate urbano táctico construido sobre la blockchain **Solana**, diseñado para ofrecer una experiencia de juego con la propiedad real de activos digitales (NFT) a través de **GameShift** en **Solana**.
+Block Gangs es un **RPG de combate urbano** que revive la esencia de los clásicos juegos de navegador "old school" (que marcaron una época de furor), pero reinventados para la era moderna mediante una **faceta 3D inmersiva** y la potencia de la red **Solana** a través de **GameShift**.
 
-## 🎯 Nuestra Visión: Elevando el Gaming en Web3
+## 🎯 Nuestra Visión: Rescatando el "Old School" con Tecnología de Punta
 
-Block Gangs nace con la misión de eliminar las barreras de entrada del mundo cripto para los jugadores tradicionales, ofreciendo una jugabilidad inmersiva donde la tecnología blockchain trabaja de forma invisible pero poderosa en el fondo.
+Nacemos con la misión de capturar esa jugabilidad adictiva de los RPGs de navegador clásicos, pero eliminando por completo las fricciones de la Web3.
 
-### 💎 ¿Por qué elegimos GameShift?
+### 💎 Web3 Sin Fricciones (User Experience First)
 
-La elección técnica se basa en tres pilares:
+Nuestra implementación técnica destaca por:
 
-1.  **Onboarding Invisible**: GameShift nos permite abstraer la complejidad de las billeteras (seed phrases), permitiendo que un jugador de Web2 se registre y empiece a jugar en segundos, sin siquiera saber que se trata de un juego web3.
-2.  **Seguridad y Custodia**: Utilizamos una infraestructura custodiada por GameShift, recomendada por Solana Fundation, que garantiza que los activos de los jugadores estén siempre a salvo.
-3.  **Time-to-Market**: Al utilizar las APIs unificadas de GameShift, hemos podido centrarnos en refinar la experiencia 3D y la economía del juego en tiempo récord.
+1.  **Experiencia Gasless**: Gracias a la infraestructura de **Solana y GameShift**, los jugadores disfrutan de una experiencia excepcional sin preocuparse por los "gas fees". Las transacciones son fluidas y transparentes.
+2.  **Onboarding Invisible**: Abstraemos la complejidad de las billeteras (seed phrases), permitiendo que un jugador de la "vieja escuela" empiece a jugar en segundos, sin fricciones técnicas, pero con la **propiedad real de sus activos NFT**.
+3.  **Faceta 3D Renovada**: Hemos llevado el género a una nueva dimensión utilizando **Three.js**, ofreciendo visuales que superan por mucho a los juegos estáticos tradicionales, sin perder la accesibilidad de jugar desde cualquier navegador.
 
 ### ⚡ El Poder de Solana
 
-Elegimos Solana por su capacidad para manejar **miles de transacciones por segundo** con costos de red (gas fees) prácticamente inexistentes. Esto es crucial para un juego donde cada equipamiento de arma o transferencia de ítem debe ser instantáneo y económico.
+Elegimos Solana por su capacidad para manejar **miles de transacciones por segundo**. Esto es lo que nos permite ofrecer un juego donde equipar un arma o intercambiar un ítem sea instantáneo, económico y, lo más importante, **invisible para el usuario**.
 
 ---
 
